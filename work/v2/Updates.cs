@@ -17,7 +17,7 @@ static class Updates {
  static WebClient Client(){
   ServicePointManager.SecurityProtocol=SecurityProtocolType.Tls12;
   var c=new WebClient();
-  c.Headers["User-Agent"]="NetManager-Pro/2.2";
+  c.Headers["User-Agent"]="NetManager-Pro/2.3";
   return c;
  }
  public static Release Latest(){

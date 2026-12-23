@@ -2,7 +2,7 @@ from pathlib import Path
 import base64, hashlib, hmac, http.server, ipaddress, json, logging, re, secrets, socket, sys, threading, time, webbrowser
 ROOT=Path(__file__).resolve().parent
 
-import paramiko,doctor,asyncio
+import paramiko,doctor,asyncio,upgrade2960
 logging.getLogger('paramiko').addHandler(logging.NullHandler())
 TOKEN=secrets.token_urlsafe(32)
 LOCK=threading.Lock()
@@ -687,7 +687,7 @@ def auth(d,key):
     if role!='Admin' and a=='run':
         if not all(re.fullmatch(r'(?:show (?:version|clock|interfaces(?: status| trunk)?|ip interface brief|vlan brief|switch|power inline)|/system resource print|/interface print|display (?:version|interface brief))',l) for l in d['lines']):
             raise Stop('اجرای دستور دلخواه فقط برای مدیر ممکن است.')
-    sensitive=a in {'imageEdit','notice','baseline','snmpRead','userSave','userDel','forget','checkpoint','rollback','exportConfig','notify','syslogSave','schedule','serialOpen','purgeImage','imageSave','unsave','policySave'} or (a=='run' and any(not re.match(r'^(?:show |ping |traceroute |display |/system resource print$|/interface print$)',c,re.I) or '|' in c for c in d['lines']))
+    sensitive=a in {'iosStage','iosReload','imageEdit','notice','baseline','snmpRead','userSave','userDel','forget','checkpoint','rollback','exportConfig','notify','syslogSave','schedule','serialOpen','purgeImage','imageSave','unsave','policySave'} or (a=='run' and any(not re.match(r'^(?:show |ping |traceroute |display |/system resource print$|/interface print$)',c,re.I) or '|' in c for c in d['lines']))
     if sensitive:
         if not d.get('authpw'):return dict(challenge=True,otp=bool(account.get('totp')))
         match(user,d['authpw'],d.get('authotp'))
@@ -855,7 +855,7 @@ def document(d):
     def para(t,heading=False):
         p=doc.add_heading(t,level=1) if heading else doc.add_paragraph(t)
         p._p.get_or_add_pPr().append(OxmlElement('w:bidi'))
-    para('NetManager Pro 2.2 Enterprise',True)
+    para('NetManager Pro 2.3 Enterprise',True)
     para('گزارش تجهیزات شبکه   •   '+stamp())
     for item in d['tables'][:15]:
         para(item['name'],True)
@@ -972,6 +972,7 @@ def info2(d,key):
         with path.open('rb') as f:
             if hashlib.file_digest(f,'sha256').hexdigest()!=u['sha']:raise Stop('هش ثبت‌شده با محتوای فایل متفاوت است.')
         return {}
+    if a in ('imageEdit','purgeImage') and any(v.get('iosPending',{}).get('uid')==d.get('uid') for v in DB['dev'].values()):raise Stop('فایل در انتظار بررسی ارتقا است.')
     if a in ('imageSave','imageEdit'):
         version=d.get('version','').strip()
         models=', '.join(dict.fromkeys(v.strip() for v in re.split('[,،]',d.get('models','')) if v.strip()))
@@ -1018,6 +1019,80 @@ def info2(d,key):
         path.unlink(missing_ok=True);del DB['images'][uid];persist();return {}
     return None
 
+def upgrade_request(d,key):
+    a=d['action']
+    x=devinfo(d)
+    s=shell(d)
+    if x.get('vendor','Cisco IOS')!='Cisco IOS' or not s.get('fp') or x.get('fp')!=s['fp']:
+        raise Stop('هویت یا نوع سیستم‌عامل دستگاه تأیید نشد.')
+    if any(t is not s and t['id']==x['id'] for t in SESS.values()):
+        raise Stop('ابتدا نشست‌های دیگر همین دستگاه را ببند.')
+    uid=d['uid']
+    b=DB['images'].get(uid)
+    if not b:raise Stop('فایل مخزن پیدا نشد.')
+    path=HOME/(uid+'.img')
+    def run(cmd):
+        return execute(s,cmd,240 if cmd.startswith('verify ') else 45)
+    def save(live,saved):
+        backups=[]
+        for kind,cfg in [('startup',saved),('running',live)]:
+            k=secrets.token_hex(10)
+            file=HOME/(k+'.bin')
+            file.write_bytes(protect(cfg.encode()))
+            if protect(file.read_bytes(),True)!=cfg.encode():raise Stop('بررسی بکاپ شکست خورد.')
+            backups.insert(0,dict(uid=k,date=stamp()+' · '+kind,size=len(cfg.encode())))
+        x.setdefault('copies',[])[:0]=backups
+        record(x['id'],'پشتیبان پیش از ارتقا','نسخه‌های فعال و شروع به کار ذخیره و بازخوانی شدند.')
+    try:
+        if a=='iosStatus':
+            model,current,active=upgrade2960.identity(run)
+            ok=(model==x.get('iosPending',{}).get('model') and active==b['name'] and
+                upgrade2960.version(current)==upgrade2960.version(b['version']) and
+                x.get('iosPending',{}).get('sha')==b['sha'])
+            if ok:
+                x.pop('iosPending',None)
+                record(x['id'],'تأیید IOS',model+' · '+current)
+            return dict(model=model,current=current,active=active,ok=ok)
+        info2(dict(action='imageCheck',uid=uid),key)
+        if a=='iosPlan':
+            plan=upgrade2960.preflight(run,b)
+            upgrade2960.pair(run)
+            ticket=secrets.token_urlsafe(24)
+            s['upgrade']=(ticket,uid,plan,time.monotonic())
+            return dict(ticket=ticket,plan=plan)
+        if d.get('confirm')!=x['host']:raise Stop('آدرس مقصد یکسان نیست.')
+        if a=='iosStage':
+            item=s.pop('upgrade',None)
+            if not item or item[0]!=d.get('ticket') or item[1]!=uid or time.monotonic()-item[3]>240:
+                raise Stop('بررسی اولیه را دوباره اجرا کن.')
+            plan=item[2]
+            record(x['id'],'آغاز ارتقای IOS',b['name'])
+            upgrade2960.stage(run,s,path,b,plan,save)
+            x['iosPending']=dict(model=plan['model'],sha=b['sha'],name=b['name'],active=plan['active'],fp=s['fp'],uid=uid)
+            record(x['id'],'بوت آماده است',b['name']+' · مسیر قبلی '+plan['active'])
+            return dict(ready=True)
+        if a=='iosReload':
+            pending=x.get('iosPending',{})
+            if pending.get('uid')!=uid or pending.get('fp')!=s['fp'] or pending.get('sha')!=b['sha'] or d.get('phrase')!='RELOAD '+x['host']:
+                raise Stop('تأیید جداگانهٔ راه‌اندازی مجدد لازم است.')
+            plan=upgrade2960.preflight(run,b,True)
+            if pending['model']!=plan['model'] or pending['active']!=plan['active']:raise Stop('هویت دستگاه یا مسیر قبلی تغییر کرده است.')
+            upgrade2960.pair(run)
+            upgrade2960.verify(run,path,b)
+            record(x['id'],'درخواست راه‌اندازی مجدد',b['name'])
+            upgrade2960.reboot(s['ch'])
+            close()
+            return dict(closed=True,requested=True)
+        raise Stop('عملیات ارتقا معتبر نیست.')
+    except Exception as exc:
+        msg=str(exc) if isinstance(exc,(Stop,upgrade2960.Refused)) else 'ارتباط، انتقال SCP یا ذخیرهٔ فایل کامل نشد.'
+        if a in ('iosStage','iosReload'):
+            msg+=' وضعیت فلش و show boot را بررسی کن. موفقیت ارتقا تأیید نشده است.'
+            record(x['id'],'توقف ارتقا',msg)
+        close()
+        return dict(error=msg,closed=True)
+    finally:s['last']=time.monotonic()
+
 def process(d,key):
     global SESSION,CURRENT_COM
     expire_all();PERSON.user='guest'
@@ -1036,6 +1111,7 @@ def process(d,key):
         session=SESS.get(d.get('sid'))
         if session and session['owner']!=key:raise Stop('شناسهٔ نشست معتبر نیست.')
         SESSION=None if a in ('login','probe') else session
+        if a in ('iosPlan','iosStage','iosReload','iosStatus'):return upgrade_request(d,key)
         if a=='saveDev':
             tag=d.get('vendor','Cisco IOS')
             if tag not in ipver:raise Stop('نوع دستگاه معتبر نیست.')
@@ -1071,7 +1147,7 @@ def process(d,key):
 
 class Agent(win32serviceutil.ServiceFramework):
     _svc_name_='NetManagerPro2'
-    _svc_display_name_='NetManager Pro 2.2 Enterprise'
+    _svc_display_name_='NetManager Pro 2.3 Enterprise'
     def SvcStop(self):
         self.ReportServiceStatus(win32service.SERVICE_STOP_PENDING)
         DONE.set()
@@ -1112,7 +1188,7 @@ def selftest():
         ans=process(dict(action='register',account='test',pw='test+LAB-Account',pin='123456'),'')
         key=ans['token']
         assert len(process(dict(action='demo'),key)['ports'])==24
-        assert 'NetManager Pro 2.2 Enterprise' in (ROOT/'Assistant.html').read_text(encoding='utf8')
+        assert 'NetManager Pro 2.3 Enterprise' in (ROOT/'Assistant.html').read_text(encoding='utf8')
         assert len(process(dict(action='otpStart'),key)['qr'])>100
         assert process(dict(action='word',tables=[dict(name='test',rows=[['OK']])]),key)['file']
         assert process(dict(action='excel',tables=[dict(name='test',rows=[['OK']])]),key)['file']

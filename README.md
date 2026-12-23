@@ -1,3 +1,5 @@
+> **نسخهٔ آزمایشی ۲.۳** · [راهنمای ارتقای مستقیم سوئیچ 2960](UPGRADE-2960.md) · [دریافت نسخهٔ آزمایشی](https://github.com/mahdinosrati/NetManager-Pro/releases/tag/v2.3.0-beta.1) · دکمهٔ دانلود پایین مربوط به نسخهٔ پایدار است.
+
 <p align="center"><a href="https://mahdinosrati.github.io/NetManager-Pro/"><img width="720" src="docs/assets/social.png" alt="NetManager Pro 2.2 Enterprise"></a></p>
 
 <p align="center"><a href="README.md">فارسی</a> · <a href="README.en.md">English</a> · <a href="https://mahdinosrati.github.io/NetManager-Pro/">Website</a> · <a href="https://github.com/mahdinosrati/NetManager-Pro/discussions">Discussions</a></p>
