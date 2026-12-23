@@ -1,0 +1,12 @@
+NetManager Pro 2.0 Enterprise
+Windows x64 / Python 3.13 x64 / Windows PowerShell or pwsh / .NET Framework 4.x csc.exe
+Build from the extracted root folder. Use a fresh project directory.
+py -3.13 -m venv work/venv
+./work/venv/Scripts/python -m pip install -r work/v2/requirements.txt
+./work/compile.ps1
+./work/venv/Scripts/python -B work/v2/test.py
+./work/buildtest.ps1
+New-Item -ItemType Directory -Force outputs
+./work/v2/package.ps1
+Program files are packaged from work/enterprise/Monitor. Setup.exe /verify checks the installer without installation. All tests are local fixtures. Installation and registration of the service require administrator permission.
+UI CSS, Dastkhat woff2 and application JavaScript are embedded in Assistant.html. The WOFF2 and TrueType files are from https://github.com/dastyar-io/dastkhat-font (SIL OFL).
