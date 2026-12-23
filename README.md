@@ -1,31 +1,24 @@
-<h1 align="center">NetManager Pro 2.0 Enterprise</h1>
+<p align="center"><a href="https://mahdinosrati.github.io/NetManager-Pro/"><img width="720" src="docs/assets/social.png" alt="NetManager Pro 2.0 Enterprise"></a></p>
 
-<p align="center" dir="rtl">
-  <strong>مدیریت و پایش شبکه با رابط فارسی برای ویندوز ۶۴ بیتی</strong><br>
-  وضعیت یک پورت را ببینید، تنظیماتش را بررسی کنید و پیش از ارسال از طریق SSH، دستورهای پیشنهادی را بخوانید.
-</p>
+<p align="center"><a href="README.md">فارسی</a> · <a href="README.en.md">English</a> · <a href="https://mahdinosrati.github.io/NetManager-Pro/">Website</a> · <a href="https://github.com/mahdinosrati/NetManager-Pro/discussions">Discussions</a></p>
 
-<h3 align="center">
-  <a href="https://github.com/mahdinosrati/NetManager-Pro/releases/download/v2.0.0/Setup.exe">⬇ دانلود مستقیم Setup.exe</a>
-</h3>
+<p align="center"><img src="https://img.shields.io/github/v/release/mahdinosrati/NetManager-Pro" alt="Release"> <img src="https://img.shields.io/badge/Windows-10%20%7C%2011%20x64-blue" alt="Windows x64"> <img src="https://img.shields.io/badge/UI-Persian-teal" alt="Persian"> <img src="https://img.shields.io/badge/Python-3.13-blue" alt="Python"> <img src="https://img.shields.io/github/downloads/mahdinosrati/NetManager-Pro/total?label=asset%20downloads" alt="Asset downloads"> <img src="https://img.shields.io/github/stars/mahdinosrati/NetManager-Pro" alt="Stars"> <img src="https://img.shields.io/github/forks/mahdinosrati/NetManager-Pro" alt="Forks"> <img src="https://img.shields.io/github/last-commit/mahdinosrati/NetManager-Pro" alt="Last commit"> <img src="https://img.shields.io/badge/Setup%202.0.0-28%20MiB-00766e" alt="Installer size"> <a href="https://github.com/mahdinosrati/NetManager-Pro/actions/workflows/windows.yml"><img src="https://github.com/mahdinosrati/NetManager-Pro/actions/workflows/windows.yml/badge.svg" alt="Windows CI"></a></p>
 
-<p align="center">
-  <code>Windows 10 / 11 · x64</code> &nbsp; <code>v2.0.0</code> &nbsp; <code>28 MiB</code>
-</p>
-
-<p align="center" dir="rtl">
-  <a href="work/v2/Guide.txt">راهنمای فارسی</a> ·
-  <a href="https://github.com/mahdinosrati/NetManager-Pro/releases/download/v2.0.0/Setup.sha256">فایل SHA256</a> ·
-  <a href="https://github.com/mahdinosrati/NetManager-Pro/releases/tag/v2.0.0">جزئیات انتشار</a>
-</p>
-
-[![داشبورد فارسی با نمای ۲۴ پورت، هشدارهای شبکه، مصرف برق و اعضای استک](docs/screenshots/dashboard.png)](docs/screenshots/dashboard.png)
-
-<p align="center" dir="rtl">
-  <em>داشبورد آزمایشگاه با ۲۴ پورت نمونه. تمام تصاویر این صفحه از محیط آزمایشی نسخهٔ ۲ گرفته شده‌اند.</em>
-</p>
+<p align="center"><a href="https://github.com/mahdinosrati/NetManager-Pro/releases/latest/download/Setup.exe"><img src="docs/assets/download.svg" width="300" alt="Download Setup.exe"></a><br><a href="https://github.com/mahdinosrati/NetManager-Pro/releases/latest/download/Setup.sha256">SHA256</a> · <a href="https://github.com/mahdinosrati/NetManager-Pro/releases/latest">Release notes</a></p>
 
 <div dir="rtl">
+
+# مدیریت و پایش شبکه با رابط فارسی
+
+[دانلود مستقیم Setup.exe](https://github.com/mahdinosrati/NetManager-Pro/releases/latest/download/Setup.exe) · [امکانات](#features) · [گالری](#gallery) · [نصب](#install) · [سازگاری](#compatibility) · [مستندات](#docs)
+
+**نسخهٔ ۲٫۰٫۰ امضای دیجیتال ندارد.** پیش از نصب [راهنمای تصویری و بررسی هش](INSTALLATION.md) را بخوانید.
+
+از نمای پورت‌ها تا پیش‌نمایش دستور و پایش ترافیک در آزمایشگاه آفلاین
+
+![نمای متحرک چهار بخش با داده‌های نمونه](docs/assets/demo.gif)
+
+<a id="features"></a>
 
 ## امکانات برنامه
 
@@ -39,7 +32,11 @@
 | **هشدارها و دسترسی** | پیام‌های Syslog را دریافت کنید، هشدار ایمیل یا تلگرام را به‌دلخواه فعال کنید و برای کاربران نقش و ورود دومرحله‌ای تعریف کنید. |
 | **مستندسازی** | آدرس‌ها، دارایی‌ها، رک‌ها و مسیر کابل‌ها را ثبت کنید. گزارش Word و Excel بگیرید یا از پنجرهٔ چاپ، PDF ذخیره کنید. |
 
+<a id="gallery"></a>
+
 ## گالری برنامه
+
+[![داشبورد آزمایشگاه](docs/screenshots/dashboard.png)](docs/screenshots/dashboard.png)
 
 برای دیدن جزئیات، روی هر تصویر کلیک کنید.
 
@@ -62,6 +59,8 @@
 
 [![نمونهٔ ساخت دستور عضویت در VLAN 10 با توضیح فارسی و حالت اجرای هر خط](docs/screenshots/commands.png)](docs/screenshots/commands.png)
 
+<a id="install"></a>
+
 ## نصب و اولین ورود
 
 ۱. [نصب‌کنندهٔ ویندوز](https://github.com/mahdinosrati/NetManager-Pro/releases/download/v2.0.0/Setup.exe) و [فایل هش](https://github.com/mahdinosrati/NetManager-Pro/releases/download/v2.0.0/Setup.sha256) را در یک پوشه ذخیره کنید. نیازی به نصب جداگانهٔ Python یا فونت فارسی ندارید.
@@ -81,7 +80,24 @@ Get-Content .\Setup.sha256
 
 ۴. برای شروع بدون اتصال به تجهیزات، «آزمایشگاه آفلاین» را انتخاب کنید. روی پورت ۵ راست‌کلیک کنید، عضویت VLAN را تغییر دهید و پیش‌نمایش را ببینید. تغییرات پنل نمونه موقتی‌اند.
 
+### مقایسهٔ نسخه‌ها
+
+| قابلیت | نسخهٔ ۱ | نسخهٔ ۲ Enterprise |
+|---|---|---|
+| اتصال SSH | یک نشست | تا ۸ نشست |
+| پشتیبان‌گیری زمان‌بندی‌شده | هنگام اجرای برنامه | سرویس ویندوز |
+| مدیریت کاربران | بدون تفکیک نقش | مدیر، اپراتور و مشاهده‌گر |
+
+<a id="compatibility"></a>
+
 ## سازگاری و محدودهٔ آزمون
+
+| محیط | نوع بررسی | وضعیت |
+|---|---|---|
+| ویندوز x64 | ساخت و بررسی بسته | موفق در [GitHub Actions](https://github.com/mahdinosrati/NetManager-Pro/actions/workflows/windows.yml) |
+| SSH و سریال | سرور آزمایشی و حلقهٔ محلی | آزمون نرم‌افزاری |
+| Cisco IOS / XE | سوئیچ یا روتر فیزیکی | تأیید نشده |
+| MikroTik، Aruba و HP | تجهیزات فیزیکی | تأیید نشده |
 
 - **Cisco IOS و IOS XE** تمرکز اصلی برنامه‌اند. تنظیم گرافیکی پورت‌ها و بازگردانی مستقیم به پشتیبانی مدل و نسخهٔ سیستم‌عامل بستگی دارد.
 - پشتیبانی از **MikroTik RouterOS، Aruba AOS-CX و HP Comware** اولیه است و اتصال SSH، قالب‌های وضعیت، خواندن برخی شاخص‌ها و دریافت پیکربندی را پوشش می‌دهد.
@@ -90,7 +106,11 @@ Get-Content .\Setup.sha256
 
 برای راه‌اندازی واقعی، ابتدا [راهنمای اتصال، پشتیبان‌گیری و بازگردانی](work/v2/Guide.txt) را بخوانید و روی یک دستگاه آزمایشگاهی شروع کنید.
 
-## توسعه و مشارکت
+<a id="docs"></a>
+
+## مستندات و مشارکت
+
+[راهنمای تصویری](INSTALLATION.md) · [پرسش‌ها](FAQ.md) · [تغییرات](CHANGELOG.md) · [نقشهٔ راه](ROADMAP.md) · [معماری](ARCHITECTURE.md) · [امنیت](SECURITY.md) · [مشارکت](CONTRIBUTING.md) · [حقوق اثر](LICENSE)
 
 [ساخت از سورس](BUILD.txt) · [سرویس ویندوز](work/v2/agent.py) · [رابط فارسی](work/v2/Assistant.html) · [آزمون محلی](work/v2/test.py) · [نصب‌کننده](work/v2/Setup.cs)
 

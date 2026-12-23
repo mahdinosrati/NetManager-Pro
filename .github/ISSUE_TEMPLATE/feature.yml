@@ -1,0 +1,19 @@
+name: پیشنهاد قابلیت / Feature
+description: پیشنهاد برای بهبود برنامه
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: اطلاعات شبکه و رمزها را حذف کنید. مشکلات امنیتی را خصوصی گزارش کنید.
+  - type: textarea
+    id: field0
+    attributes:
+      label: نیاز یا مسئله
+    validations:
+      required: true
+  - type: textarea
+    id: field1
+    attributes:
+      label: راهکار پیشنهادی و نمونهٔ کاربرد
+    validations:
+      required: true

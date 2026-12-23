@@ -1,0 +1,25 @@
+name: گزارش خطا / Bug
+description: مشکل قابل تکرار
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: اطلاعات شبکه و رمزها را حذف کنید. مشکلات امنیتی را خصوصی گزارش کنید.
+  - type: textarea
+    id: field0
+    attributes:
+      label: نسخهٔ برنامه، ویندوز و مدل آزمایشی
+    validations:
+      required: true
+  - type: textarea
+    id: field1
+    attributes:
+      label: مراحل بازتولید
+    validations:
+      required: true
+  - type: textarea
+    id: field2
+    attributes:
+      label: نتیجهٔ فعلی و مورد انتظار
+    validations:
+      required: true
