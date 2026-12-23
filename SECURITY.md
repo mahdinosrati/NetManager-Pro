@@ -5,4 +5,4 @@
 
 </div>
 
-Use GitHub private vulnerability reporting for v2. Include the affected build, impact and a minimal lab example. Remove credentials, recovery codes and network identifiers. The published v2.1.0 installer is unsigned. Follow [installation checks](INSTALLATION.md).
+Use GitHub private vulnerability reporting for v2. Include the affected build, impact and a minimal lab example. Remove credentials, recovery codes and network identifiers. The published v2.2.0 installer is unsigned. Follow [installation checks](INSTALLATION.md).

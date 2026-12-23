@@ -13,11 +13,11 @@ using System.Security.AccessControl;
 using System.Security.Principal;
 using System.Threading;
 using Microsoft.Win32;
-[assembly:AssemblyTitle("NetManager Pro 2.1 Enterprise Setup")]
-[assembly:AssemblyVersion("2.1.0.0")]
-[assembly:AssemblyProduct("NetManager Pro 2.1 Enterprise")]
+[assembly:AssemblyTitle("NetManager Pro 2.2 Enterprise Setup")]
+[assembly:AssemblyVersion("2.2.0.0")]
+[assembly:AssemblyProduct("NetManager Pro 2.2 Enterprise")]
 class Installer:Form {
- const string TitleText="NetManager Pro 2.1 Enterprise", svc="NetManagerPro2", reg=@"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\NetManagerPro2";
+ const string TitleText="NetManager Pro 2.2 Enterprise", svc="NetManagerPro2", reg=@"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\NetManagerPro2";
  static string root=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),"NetManager Pro 2.0 Enterprise");
  static string data=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData),"NetManagerPro2");
  static string exe=Application.ExecutablePath;
@@ -36,7 +36,7 @@ class Installer:Form {
  using(var s=resource("font")){byte[] b=new byte[s.Length];s.Read(b,0,b.Length);var ptr=System.Runtime.InteropServices.Marshal.AllocCoTaskMem(b.Length);System.Runtime.InteropServices.Marshal.Copy(b,0,ptr,b.Length);fonts.AddMemoryFont(ptr,b.Length);}
  Font=fonts.Families.Length==0?new Font("Tahoma",11):new Font(fonts.Families[0],12);
  ClientSize=new Size(650,448);FormBorderStyle=FormBorderStyle.FixedDialog;MaximizeBox=false;
- var top=new Label{Text="   NetManager Pro   /   2.1 Enterprise",Font=new Font("Segoe UI",18,FontStyle.Bold),BackColor=Color.FromArgb(16,38,61),ForeColor=Color.White,TextAlign=ContentAlignment.MiddleLeft,Width=650,Height=78};Controls.Add(top);
+ var top=new Label{Text="   NetManager Pro   /   2.2 Enterprise",Font=new Font("Segoe UI",18,FontStyle.Bold),BackColor=Color.FromArgb(16,38,61),ForeColor=Color.White,TextAlign=ContentAlignment.MiddleLeft,Width=650,Height=78};Controls.Add(top);
  status=new Label{UseCompatibleTextRendering=true,RightToLeft=RightToLeft.Yes,Left=24,Top=100,Width=600,Height=182,Text=remove?"برنامه و سرویس ویندوز حذف می‌شوند. داده‌ها و بکاپ‌های محلی محفوظ می‌مانند.":"با انتخاب نصب، برنامه و سرویس پایش ویندوز برای این سیستم نصب یا به‌روزرسانی می‌شوند. نصب به مجوز مدیر ویندوز نیاز دارد. قبل از به‌روزرسانی برنامه را ببندید.\n\nسرویس پس از نصب شروع می‌شود. هیچ تجهیزی تا زمان ثبت و فعال‌سازی پایش بررسی نمی‌شود."};
  Controls.Add(status);
  pin=new TextBox{ReadOnly=true,Left=24,Top=286,Width=598,Font=new Font("Consolas",11),Text=root};Controls.Add(pin);
@@ -122,7 +122,7 @@ class Installer:Form {
  if(!File.Exists(pub))throw new IOException("Local service did not start.");
  File.Copy(Path.Combine(bin,"Launcher.exe"),tray,true);
  string un=Path.Combine(root,"Maintenance.exe");if(!String.Equals(un,exe,StringComparison.OrdinalIgnoreCase))File.Copy(exe,un,true);
- using(var k=Registry.LocalMachine.CreateSubKey(reg)){k.SetValue("DisplayName",TitleText);k.SetValue("DisplayVersion","2.1.0");k.SetValue("DisplayIcon",tray);k.SetValue("InstallLocation",root);k.SetValue("UninstallString","\""+un+"\" /remove");}
+ using(var k=Registry.LocalMachine.CreateSubKey(reg)){k.SetValue("DisplayName",TitleText);k.SetValue("DisplayVersion","2.2.0");k.SetValue("DisplayIcon",tray);k.SetValue("InstallLocation",root);k.SetValue("UninstallString","\""+un+"\" /remove");}
  shortcut();
  string previousLink=Path.Combine(Path.GetDirectoryName(link),"NetManager Pro 2.0 Enterprise.lnk");
  if(old && File.Exists(previousLink))File.Delete(previousLink);

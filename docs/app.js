@@ -6,7 +6,7 @@ function render(en){
   if(downloads!==undefined) document.querySelector('output').textContent=downloads.toLocaleString(root.lang)
   root.dir=en?'ltr':'rtl'
   language.textContent=en?'فارسی':'EN'
-  document.title='NetManager Pro 2.1 Enterprise | '+(en?'Network management':'مدیریت شبکه')
+  document.title='NetManager Pro 2.2 Enterprise | '+(en?'Network management':'مدیریت شبکه')
 }
 render(new URLSearchParams(location.search).get('lang')==='en')
 language.onclick=()=>{
@@ -19,7 +19,7 @@ const slides=[...document.querySelectorAll('[data-shot]')]
 slides.forEach((button,i)=>{
   button.onclick=()=>{
     slides.forEach(b=>b.setAttribute('aria-pressed',String(b===button)))
-    zoom.href=zoom.firstElementChild.src='screenshots/'+button.dataset.shot+'.png'
+    zoom.href=zoom.firstElementChild.src='screenshots/'+button.dataset.shot+(button.dataset.ext||'.png')
     zoom.firstElementChild.alt=button.innerText
   }
   button.onkeydown=e=>{

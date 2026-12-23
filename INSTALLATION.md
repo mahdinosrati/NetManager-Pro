@@ -3,7 +3,7 @@
 
 ### ۱. دریافت و بررسی
 
-ویندوز ۱۰ یا ۱۱ نسخهٔ ۶۴ بیتی، مرورگر و دسترسی مدیر برای نصب سرویس لازم است. [Setup.exe](https://github.com/mahdinosrati/NetManager-Pro/releases/latest/download/Setup.exe) و [Setup.sha256](https://github.com/mahdinosrati/NetManager-Pro/releases/latest/download/Setup.sha256) را در یک پوشه ذخیره کنید. نسخهٔ ۲٫۱٫۰ امضای دیجیتال ندارد. در همان پوشه PowerShell را باز کنید.
+ویندوز ۱۰ یا ۱۱ نسخهٔ ۶۴ بیتی، مرورگر و دسترسی مدیر برای نصب سرویس لازم است. [Setup.exe](https://github.com/mahdinosrati/NetManager-Pro/releases/latest/download/Setup.exe) و [Setup.sha256](https://github.com/mahdinosrati/NetManager-Pro/releases/latest/download/Setup.sha256) را در یک پوشه ذخیره کنید. نسخهٔ ۲٫۲٫۰ امضای دیجیتال ندارد. در همان پوشه PowerShell را باز کنید.
 
 </div>
 

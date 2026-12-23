@@ -9,6 +9,8 @@ invoke==3.0.3
 lxml==6.2.1
 packaging==26.4
 paramiko==5.1.0
+pysnmp==7.1.38
+pyasn1==0.6.5
 pefile==2024.8.26
 pillow==13.0.0
 pycparser==3.12

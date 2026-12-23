@@ -1,4 +1,4 @@
-NetManager Pro 2.1 Enterprise
+NetManager Pro 2.2 Enterprise
 Windows x64 / Python 3.13 x64 / Windows PowerShell or pwsh / .NET Framework 4.x csc.exe
 Build from the extracted root folder. Use a fresh project directory.
 py -3.13 -m venv work/venv

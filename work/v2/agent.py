@@ -2,7 +2,7 @@ from pathlib import Path
 import base64, hashlib, hmac, http.server, ipaddress, json, logging, re, secrets, socket, sys, threading, time, webbrowser
 ROOT=Path(__file__).resolve().parent
 
-import paramiko
+import paramiko,doctor,asyncio
 logging.getLogger('paramiko').addHandler(logging.NullHandler())
 TOKEN=secrets.token_urlsafe(32)
 LOCK=threading.Lock()
@@ -74,6 +74,104 @@ def close():
 def expire():
     if SESSION and time.monotonic()-SESSION['last']>300:close()
 
+def is_change(lines):
+    return any(not re.match(r'^(?:show |ping |traceroute |display |/system resource print$|/interface print$)',c,re.I) or '|' in c for c in lines)
+
+def guard_change(s,d):
+    x=DB['dev'][s['id']]
+    if x.get('vendor','Cisco IOS')=='Cisco IOS' and not re.fullmatch(r'[\w./:@-]+#',s['prompt']):
+        raise Stop('برای تغییر، همهٔ خطوط را از حالت مدیریتی # در یک درخواست بفرست.')
+    if x.get('fp')!=s['fp']:raise Stop('هویت دستگاه تغییر کرده است.')
+    backup(x,s)
+    if d.get('recover'):
+        if x.get('vendor','Cisco IOS')!='Cisco IOS' or d.get('recover')!=x['id']:raise Stop('بازگشت خودکار برای این دستگاه تأیید نشده است.')
+        checkpoint(x,s)
+        return x['points'][0]
+
+def recover_change(s,point):
+    x=DB['dev'][s['id']]
+    try:
+        if s['fp']!=point['fp'] or x.get('fp')!=s['fp']:raise Stop('کلید تغییر کرده است.')
+        if '(config' in s['prompt']:execute(s,'end')
+        if not re.fullmatch(r'[\w./:@-]+#',s['prompt']):raise Stop('حالت نامشخص')
+        out=execute(s,'configure replace flash:'+point['name']+' force',90)
+        if not re.search(r'(?i)success|rollback done|no changes',out):raise Stop('بررسی لازم است.')
+        msg='دستگاه موفقیت بازگشت را گزارش کرد. تنظیمات را بازبینی کن.'
+    except Exception:msg='بازگشت تأیید نشد. کنسول و نقطهٔ '+point['name']+' را بررسی کن.'
+    record(x['id'],'بازگشت پس از خطا',msg,True)
+    return msg
+
+def examine(x,snap):
+    old=x.get('snap',{})
+    issues=snap.setdefault('issues',doctor.inspect(snap))
+    for p,n in snap.get('crc',{}).items():
+        before=old.get('crc',{}).get(p)
+        if before is not None and n>before:
+            issues.insert(0,[2,p+' · افزایش CRC به میزان '+str(n-before),'کابل و ماژول را بررسی کن.','show interfaces counters errors',''])
+    known={i[1] for i in old.get('issues',[])}
+    for item in [i for i in issues if i[0]==2 and i[1] not in known][:3]:
+        record(x['id'],'پزشک شبکه',item[1],True)
+
+def health_board():
+    rows=[]
+    for x in DB['dev'].values():
+        s=x.get('snap',{})
+        issues=list(s.get('issues',[]))
+        if x.get('drift'):issues.insert(0,[2,'تفاوت با نسخهٔ مرجع','تفاوت را با درخواست تغییر تطبیق بده.','show running-config',''])
+        if x.get('health')=='fault':issues.insert(0,[3,x.get('cause','پایش ناموفق'),'دسترسی مدیریت و آخرین زمان دریافت را بررسی کن.','',''])
+        if not s:issues.append([0,'بدون نمونه','دادهٔ دستگاه را دریافت کن.','',''])
+        with SQL_LOCK:
+            success,n=VAULT.execute('select sum(ok),count(*) from samples where id=? and t>=?',(x['id'],int(time.time())-86400)).fetchone()
+        rows.append(dict(id=x['id'],name=x['name'],site=x.get('site',''),at=s.get('at','—'),watch=x.get('watch',False),issues=issues[:80],cpu=s.get('cpu'),ram=s.get('ram'),temp=s.get('temperature'),up=s.get('uptime'),n=n,sla=round(100*success/n,2) if n else None))
+    return rows
+
+def dispatch_alert(id,kind,msg):
+    now=time.time()
+    settings=DB.get('notice',{})
+    if doctor.quiet(settings,datetime.datetime.now().hour):return
+    key=hashlib.sha256((id+kind+msg).encode()).hexdigest()
+    recent=DB.setdefault('recent',{})
+    if now-recent.get(key,0)<900:return
+    DB['recent']={k:v for k,v in recent.items() if now-v<900}
+    if not ALERTS.full():
+        ALERTS.put_nowait(str(DB['dev'].get(id,{}).get('name',id))+' | '+kind+' | '+msg[:250])
+        DB['recent'][key]=now
+        DB['bell']=dict(at=now,title=kind)
+
+def daily_report():
+    now=datetime.datetime.now()
+    options=DB.get('notice',{})
+    if not options.get('daily') or now.hour<options.get('hour',8) or doctor.quiet(options,now.hour) or DB.get('sentDay')==str(now.date()):return
+    rows=health_board()
+    count=sum(any(i[0]>=2 for i in r['issues']) for r in rows)
+    msg=f'تجهیزات {len(rows)} · نیازمند بررسی {count} · بدون نمونهٔ روزانه {sum(not r["n"] for r in rows)}'
+    dispatch_alert('NetManager','گزارش روزانه',msg)
+    DB['sentDay']=str(now.date());persist()
+
+def care_api(d):
+    a=d['action']
+    if a=='healthBoard':return dict(rows=health_board(),notice=DB.get('notice',{}))
+    if a=='bell':return DB.get('bell',{})
+    if a=='doctor':
+        s=devinfo(d).get('snap',{}) if d.get('id') else pro({'action':'demo'})
+        return dict(issues=doctor.inspect(s,str(d.get('log',''))[:30000]),mac=s.get('mac',[])[:500])
+    if a=='notice':
+        opt={k:int(d[k]) for k in ('start','end','hour')}
+        if not all(0<=v<=23 for v in opt.values()):raise Stop('ساعت بین ۰ تا ۲۳ باشد.')
+        DB['notice']=dict(**opt,daily=bool(d['daily']));persist();return {}
+    if a=='baseline':
+        x=devinfo(d)
+        readcopy(x,d['uid'])
+        x.update(baseline=d['uid'],drift=False)
+        record(x['id'],'مرجع','نسخهٔ مرجع به تأیید مدیر رسید.');return {}
+    if a=='snmpRead':
+        x=devinfo(d)
+        try:
+            ip=str(ipaddress.IPv4Address(x['host']))
+            if not d['snUser'] or min(len(d['snAuth']),len(d['snPriv']))<8:raise ValueError()
+            return asyncio.run(doctor.read_snmp(ip,d['snUser'],d['snAuth'],d['snPriv']))
+        except Exception:raise Stop('خواندن SNMPv3 ناموفق بود. IPv4 ثبت‌شده، دسترسی UDP 161، SHA256 و AES128 را بررسی کن.')
+
 def api(d):
     global SESSION
     expire()
@@ -95,7 +193,9 @@ def api(d):
         raise Stop('برای تنظیمات باید با دسترسی مدیریتی وصل شوی.')
     if d.get('prompt')!=s['prompt']:raise Stop('مود دستگاه تغییر کرده است. دوباره وصل شو.')
     log=[]
+    point=None
     try:
+        if is_change(lines):point=guard_change(s,d)
         deadline=time.monotonic()+120
         for line in lines:
             if time.monotonic()>deadline:raise Stop('مهلت اجرای مجموعه پایان یافت.')
@@ -107,6 +207,7 @@ def api(d):
             if body and body[0].strip()==line:body.pop(0)
             log.extend(body)
             if len(text)>0 and re.search(r'(?im)^\s*(?:%|error:|failed:|invalid input|authorization failed)',text):
+                if point:raise Stop('خطای دستور. '+recover_change(s,point))
                 raise Stop('پیام خطا یا هشدار دریافت شد. دستورهای بعدی ارسال نشدند.')
             if sum(map(len,log))>1000000:raise Stop('سقف حجم خروجی رسید.')
         s['last']=time.monotonic()
@@ -142,7 +243,7 @@ def persist():
 def record(id,kind,msg,alert=False):
     dev=DB['dev'].get(id,{})
     DB['events'].insert(0,[stamp(),dev.get('name',id),kind,str(msg)[:5000],alert])
-    if alert and not ALERTS.full():ALERTS.put_nowait(str(dev.get('name',id))+' | '+kind+' | '+str(msg)[:250])
+    if alert:dispatch_alert(id,kind,str(msg))
     del DB['events'][1000:]
     persist()
 def public():
@@ -208,7 +309,7 @@ def parse(raw):
             name=first(r'^(?:Device ID|System Name):[ \t]*(.+)',block)
             if name:nodes.append([name,first(r'^(?:Interface|Local Intf|Local Port id):[ \t]*([^,\n]+)',block),first(r'Port ID(?: \(outgoing port\))?:[ \t]*(.+)',block),key.upper()])
     for row in raw.get('logs','').splitlines():
-        if re.search('NATIVE_VLAN_MISMATCH|DUPLEX_MISMATCH|ERR_DISABLE|PWR_DENY',row,re.I):notes.append(row[-220:])
+        if re.search('NATIVE_VLAN_MISMATCH|DUPLEX_MISMATCH|ERR_DISABLE|PWR_DENY|MACFLAP|LOOP|DUPADDR|UPDOWN',row,re.I):notes.append(row[-220:])
     trunk=raw.get('trunk','')
     for row in trunk.splitlines():
         if 'not-trunking' in row.lower():notes.append(row+' · حالت دو سر ترانک را بررسی کن.')
@@ -217,9 +318,11 @@ def parse(raw):
     return dict(at=stamp(),ports=ports,nodes=nodes,mac=mac,vlans=vlans,notes=notes[:80],poe=raw.get('poe',''),stack=raw.get('stack',''),trunk=trunk,
         cpu=first(r'five seconds:\s*(\d+%)',raw.get('cpu','')),ram=str(round(100*int(mem[2])/max(1,int(mem[1]))))+'%' if mem else '',uptime=first(r'uptime is (.+)',ver),version=first(r'Version ([\w.()-]+)',ver))
 
-SHOW={'version':'version','cpu':'processes cpu | include CPU utilization','ram':'memory statistics | include Processor Pool','status':'interfaces status','brief':'ip interface brief','vlan':'vlan brief','trunk':'interfaces trunk','poe':'power inline','stack':'switch','cdp':'cdp neighbors detail','lldp':'lldp neighbors detail','mac':'mac address-table dynamic','arp':'ip arp','logs':'logging | include MISMATCH|ERR_DISABLE|PWR_DENY'}
+SHOW={'version':'version','cpu':'processes cpu | include CPU utilization','ram':'memory statistics | include Processor Pool','status':'interfaces status','brief':'ip interface brief','vlan':'vlan brief','trunk':'interfaces trunk','poe':'power inline','stack':'switch','cdp':'cdp neighbors detail','lldp':'lldp neighbors detail','mac':'mac address-table dynamic','arp':'ip arp','logs':'logging | include MISMATCH|ERR_DISABLE|PWR_DENY|MACFLAP|LOOP|DUPADDR|UPDOWN'}
 def grab(x,s):
     snap=collect(x,s)
+    examine(x,snap)
+    x.update(health='ok',lastCheck=stamp())
     metric(x,snap)
     dropped(x,snap['ports'])
     x['snap']=snap
@@ -237,6 +340,10 @@ def backup(x,s):
     vendor=x.get('vendor','Cisco IOS')
     cfg=execute(s,brands.get(vendor,{}).get('config','show running-config'),40)
     if len(cfg)<32 or vendor=='Cisco IOS' and (not re.search(r'(?m)^hostname\s+',cfg) or not re.search(r'(?m)^end\s*$',cfg)):raise Stop('نسخهٔ دریافتی کامل نیست. ذخیره نشد.')
+    if x.get('baseline'):
+        drift=doctor.changed(readcopy(x,x['baseline']),cfg)
+        if drift and not x.get('drift'):record(x['id'],'تغییر پیکربندی','تفاوت با مرجع تأییدشده در بکاپ تازه. مجوز تغییر را بررسی کن.',True)
+        x['drift']=drift
     uid=secrets.token_hex(10)
     (HOME/(uid+'.bin')).write_bytes(protect(cfg.encode()))
     x.setdefault('copies',[]).insert(0,dict(uid=uid,date=stamp(),size=len(cfg.encode())))
@@ -573,14 +680,14 @@ def auth(d,key):
         for k,r in list(LOGINS.items()):
             if k!=key and r['user']==user:release(k)
         persist();return {}
-    safe={'demo','search','state','snapshot','excel','dash','registry','metrics','word','messages','who','theme','tabs','topology'}
+    safe={'imageCheck','healthBoard','doctor','bell','demo','search','state','snapshot','excel','dash','registry','metrics','word','messages','who','theme','tabs','topology'}
     operate=safe|{'refresh','ping','trace','dns','probe','login','run','close','backup','newitem','delitem','mapSave','analyze','imageCheck'}
     if role!='Admin' and (a not in (safe if role=='Read Only' else operate) or (a=='login' and d.get('remember'))):
         raise Stop('نقش کاربری اجازهٔ این عملیات را ندارد.')
     if role!='Admin' and a=='run':
         if not all(re.fullmatch(r'(?:show (?:version|clock|interfaces(?: status| trunk)?|ip interface brief|vlan brief|switch|power inline)|/system resource print|/interface print|display (?:version|interface brief))',l) for l in d['lines']):
             raise Stop('اجرای دستور دلخواه فقط برای مدیر ممکن است.')
-    sensitive=a in {'userSave','userDel','forget','checkpoint','rollback','exportConfig','notify','syslogSave','schedule','serialOpen','purgeImage','imageSave','unsave','policySave'} or (a=='run' and any(not re.match(r'^(?:show |ping |traceroute |display |/system resource print$|/interface print$)',c,re.I) or '|' in c for c in d['lines']))
+    sensitive=a in {'imageEdit','notice','baseline','snmpRead','userSave','userDel','forget','checkpoint','rollback','exportConfig','notify','syslogSave','schedule','serialOpen','purgeImage','imageSave','unsave','policySave'} or (a=='run' and any(not re.match(r'^(?:show |ping |traceroute |display |/system resource print$|/interface print$)',c,re.I) or '|' in c for c in d['lines']))
     if sensitive:
         if not d.get('authpw'):return dict(challenge=True,otp=bool(account.get('totp')))
         match(user,d['authpw'],d.get('authotp'))
@@ -633,8 +740,8 @@ def moredata(snapshot,raw):
     for p in snapshot['ports']:
         p.update(blocked=p['name'] in stp,bundle=p['name'] in group)
     snapshot.update(rates=rates,environment=env[:5000],temperature=first(r'(?:temperature[^:\n]*:\s*|temperature\s+)(\d+(?:\.\d+)?\s*(?:Celsius|C)?)',env))
-    return snapshot
-SHOW.update(rate='interfaces | include line protocol|input rate|output rate',env='environment all',stp='spanning-tree | include BLK|BKN',group='etherchannel summary')
+    return doctor.enrich(snapshot,raw)
+SHOW.update(rate='interfaces | include line protocol|input rate|output rate|CRC',env='environment all',stp='spanning-tree | include BLK|BKN',group='etherchannel summary')
 brands={
  'MikroTik':dict(version='/system resource print',ports='/interface print terse without-paging',config='/export',rates='/interface monitor-traffic [find] once',health='/system health print'),
  'Aruba CX':dict(version='show version',ports='show interface brief',config='show running-config',health='show system resource-utilization',env='show environment temperature',vlan='show vlan',poe='show power-over-ethernet brief',stack='show vsf'),
@@ -672,7 +779,9 @@ def collect(x,s):
     return sn
 def worker():
     while not DONE.wait(3):
-        with LOCK:ids=list(DB['dev'])
+        with LOCK:
+            ids=list(DB['dev'])
+            daily_report()
         for id in ids:
             if DONE.is_set():return
             with LOCK:
@@ -689,9 +798,9 @@ def worker():
                 with LOCK:
                     if DB['dev'].get(id) is not x or not x.get('cred') or x.get('fp')!=task['fp']:continue
                     if monitor:
-                        dropped(x,sn['ports']);metric(x,sn);x.update(snap=sn,at=sn['at'],checked=time.time())
+                        examine(x,sn);dropped(x,sn['ports']);metric(x,sn);x.update(snap=sn,at=sn['at'],checked=time.time())
                     if due:backup(x,s)
-                    if x.get('health')!='ok':record(id,'پایش','اتصال برقرار شد.')
+                    if x.get('health')!='ok':record(id,'پایش','اتصال برقرار شد.',x.get('health')=='fault')
                     x.update(lastCheck=stamp(),health='ok');persist()
             except Exception as exc:
                 with LOCK:
@@ -699,7 +808,8 @@ def worker():
                     if isinstance(exc,(Stop,paramiko.AuthenticationException)):
                         x.pop('cred',None);x.update(period=0,watch=False)
                     if monitor:metric(x,{},0)
-                    if x.get('health')!='fault':record(id,'هشدار','اشکال در دریافت داده، اتصال یا ورود. وضعیت زمان‌بندی را بررسی کن.',True)
+                    x['cause']='خطای ورود SSH' if isinstance(exc,paramiko.AuthenticationException) else 'پاسخ یا هویت دستگاه تأیید نشد' if isinstance(exc,Stop) else 'مهلت پاسخ تمام شد' if isinstance(exc,TimeoutError) else 'ارتباط یا دریافت داده ناموفق بود'
+                    if x.get('health')!='fault':record(id,'هشدار',x['cause'],True)
                     x.update(health='fault',retry=time.time()+180,lastCheck=stamp());persist()
             finally:
                 if s:s['tr'].close()
@@ -745,7 +855,7 @@ def document(d):
     def para(t,heading=False):
         p=doc.add_heading(t,level=1) if heading else doc.add_paragraph(t)
         p._p.get_or_add_pPr().append(OxmlElement('w:bidi'))
-    para('NetManager Pro 2.1 Enterprise',True)
+    para('NetManager Pro 2.2 Enterprise',True)
     para('گزارش تجهیزات شبکه   •   '+stamp())
     for item in d['tables'][:15]:
         para(item['name'],True)
@@ -798,12 +908,14 @@ def analysis(text):
     return dict(findings=findings,lines=explained[:150])
 def info2(d,key):
     a=d['action']
+    result=care_api(d)
+    if result is not None:return result
     if a=='registry':
         return dict(data=DB['registry'],positions=DB['positions'],rules=DB['policies'].get('rules',[]),dash=DB['dash'].get(PERSON.user,[]),syslog=DB['syslog'],alerts={k:v for k,v in DB['alerts'].items() if k not in ('pass','bot')},images=list(DB['images'].values()))
     if a=='dash':
         DB['dash'][PERSON.user]=d['selection'];persist();return {}
     if a=='topology':
-        return dict(nodes=[dict(id=x['id'],name=x['name'],nodes=x.get('snap',{}).get('nodes',[])) for x in DB['dev'].values()])
+        return dict(nodes=[dict(id=x['id'],name=x['name'],health=x.get('health'),site=x.get('site',''),nodes=x.get('snap',{}).get('nodes',[])) for x in DB['dev'].values()])
     if a=='mapSave':
         if not isinstance(d['pos'],dict) or not all(isinstance(v,list) and len(v)==2 and all(isinstance(n,(float,int)) and 0<=n<=100 for n in v) for v in d['pos'].values()):raise Stop('مختصات نامعتبر است.')
         DB['positions']=d['pos'];persist();return {}
@@ -851,14 +963,32 @@ def info2(d,key):
         if cfg['mail'] and (not cfg['pass'] or not cfg['sender'] or not cfg['to'] or not cfg['smtp']):raise Stop('تنظیمات ایمیل را کامل کن.')
         if cfg['telegram'] and (not cfg['chat'] or not cfg['bot']):raise Stop('توکن و مقصد تلگرام لازم است.')
         DB['alerts']=cfg;persist();return {}
+    if a=='imageCheck':
+        uid=d['uid']
+        u=DB['images'].get(uid)
+        if not u:raise Stop('فایل یافت نشد.')
+        path=HOME/(uid+'.img')
+        if not path.is_file() or path.stat().st_size!=u['size']:raise Stop('فایل موجود نیست یا حجم تغییر کرده است.')
+        with path.open('rb') as f:
+            if hashlib.file_digest(f,'sha256').hexdigest()!=u['sha']:raise Stop('هش ثبت‌شده با محتوای فایل متفاوت است.')
+        return {}
+    if a in ('imageSave','imageEdit'):
+        version=d.get('version','').strip()
+        models=', '.join(dict.fromkeys(v.strip() for v in re.split('[,،]',d.get('models','')) if v.strip()))
+        if not version or not models or len(version)>100 or len(models)>2000:raise Stop('مدل و نسخهٔ دقیق لازم است.')
+        if a=='imageEdit':
+            u=DB['images'].get(d['uid'])
+            if not u:raise Stop('فایل یافت نشد.')
+            u.update(models=models,version=version);persist();return {}
     if a=='imageSave':
+        if any(b['sha']==d['digest'].lower() for b in DB['images'].values()):raise Stop('این فایل قبلاً ثبت شده است. فهرست مدل‌ها را ویرایش کن.')
         name=Path(d['file']).name
         if not name or Path(name).suffix.lower() not in ('.bin','.swi','.tar','.ipe','.npk') or not 1<=int(d['size'])<=3200000000 or not re.fullmatch('[a-fA-F0-9]{64}',d['digest']):raise Stop('پسوند، حجم یا هش پرونده معتبر نیست.')
         if int(d['size'])+200000000>shutil.disk_usage(HOME).free:raise Stop('فضای کافی نیست.')
         uid=secrets.token_hex(14)
         old=LOGINS[key].pop('transfer',None)
         if old:(HOME/(old['uid']+'.part')).unlink(missing_ok=True)
-        LOGINS[key]['transfer']=dict(uid=uid,name=name,sha=d['digest'].lower(),size=int(d['size']),version=d['version'][:100],models=d['models'][:2000])
+        LOGINS[key]['transfer']=dict(uid=uid,name=name,sha=d['digest'].lower(),size=int(d['size']),version=version,models=models,date=stamp())
         (HOME/(uid+'.part')).touch(exist_ok=False)
         return dict(uid=uid)
     if a in ('imageEnd','imageChunk'):
@@ -874,6 +1004,8 @@ def info2(d,key):
         del LOGINS[key]['transfer']
         if val!=u['sha'] or path.stat().st_size!=u['size']:
             path.unlink();raise Stop('هش رسمی با فایل یکسان نیست. فایل ثبت نشد.')
+        if any(b['sha']==val for b in DB['images'].values()):
+            path.unlink();raise Stop('فایل تکراری است.')
         path.replace(path.with_suffix('.img'));DB['images'][u['uid']]=u;persist();return {}
     if a in ('imageRead','purgeImage'):
         uid=d['uid']
@@ -939,7 +1071,7 @@ def process(d,key):
 
 class Agent(win32serviceutil.ServiceFramework):
     _svc_name_='NetManagerPro2'
-    _svc_display_name_='NetManager Pro 2.1 Enterprise'
+    _svc_display_name_='NetManager Pro 2.2 Enterprise'
     def SvcStop(self):
         self.ReportServiceStatus(win32service.SERVICE_STOP_PENDING)
         DONE.set()
@@ -964,7 +1096,15 @@ def serve(root):
         for k in list(LOGINS):release(k)
         (root/'Public'/'port.txt').unlink(missing_ok=True)
         if COM:COM.close()
+async def check_snmp_runtime():
+    from pysnmp.hlapi.v3arch.asyncio import SnmpEngine,UsmUserData,USM_AUTH_HMAC192_SHA256,USM_PRIV_CFB128_AES
+    engine=SnmpEngine()
+    try:
+        UsmUserData('lab','demoAuthOnly','demoPrivacyOnly',authProtocol=USM_AUTH_HMAC192_SHA256,privProtocol=USM_PRIV_CFB128_AES)
+    finally:engine.close_dispatcher()
+
 def selftest():
+    asyncio.run(check_snmp_runtime())
     with tempfile.TemporaryDirectory() as tmp:
         setup_store(Path(tmp))
         assert protect(protect(b'test'),True)==b'test'
@@ -972,7 +1112,7 @@ def selftest():
         ans=process(dict(action='register',account='test',pw='test+LAB-Account',pin='123456'),'')
         key=ans['token']
         assert len(process(dict(action='demo'),key)['ports'])==24
-        assert 'NetManager Pro 2.1 Enterprise' in (ROOT/'Assistant.html').read_text(encoding='utf8')
+        assert 'NetManager Pro 2.2 Enterprise' in (ROOT/'Assistant.html').read_text(encoding='utf8')
         assert len(process(dict(action='otpStart'),key)['qr'])>100
         assert process(dict(action='word',tables=[dict(name='test',rows=[['OK']])]),key)['file']
         assert process(dict(action='excel',tables=[dict(name='test',rows=[['OK']])]),key)['file']

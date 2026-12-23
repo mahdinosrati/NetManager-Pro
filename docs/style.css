@@ -39,3 +39,5 @@ h3,summary{color:var(--ink);margin:8px 0}
 summary{cursor:pointer;font-weight:bold}footer{padding:40px 0}
 @media(max-width:950px){nav{display:none}.hero{grid-template-columns:1fr;padding:44px 0 0;gap:30px}.grid{grid-template-columns:1fr 1fr}.screen{padding:12px}.hero article{max-width:620px}section{padding:40px 0}}
 @media(max-width:580px){.grid{grid-template-columns:1fr}b{font-size:17px;gap:6px}header{min-height:76px}button,header button{padding:5px 9px;margin-bottom:4px}body{font-size:17px}.actions{gap:8px;flex-wrap:wrap}.actions a{padding:10px 14px}h2{font-size:1.65em}}
+
+#zoom img[src$=".jpg"]{width:min(100%,595px)}

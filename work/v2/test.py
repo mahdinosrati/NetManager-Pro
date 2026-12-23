@@ -82,6 +82,12 @@ u=req('imageSave',file='demo.bin',digest=s.hashlib.sha256(b'test').hexdigest(),m
 req('imageChunk',uid=u,offset=0,data=s.base64.b64encode(b'test').decode())
 assert req('imageEnd',uid=u)=={}
 assert req('imageRead',uid=u,offset=0)['data']=='dGVzdA=='
+assert req('imageCheck',uid=u)=={}
+assert 'error' in req('imageSave',file='dup.bin',digest=s.hashlib.sha256(b'test').hexdigest(),models='Demo',version='0',size=4,authpw=admin)
+assert req('imageEdit',uid=u,models='SW1, SW2',version='17.9.4',authpw=admin)=={}
+assert req('registry')['images'][0]['version']=='17.9.4'
+(s.HOME/(u+'.img')).write_bytes(b'fail')
+assert 'error' in req('imageCheck',uid=u)
 assert req('purgeImage',uid=u,authpw=admin)=={}
 print('Accounts, role isolation, 2FA, duplicate IP, rack overlap, image store OK')
 
@@ -133,8 +139,21 @@ s.CURRENT_COM=s.TOKEN
 s.COM=s.serial.serial_for_url('loop://',timeout=.05)
 assert 'show' in act('serialWrite',line='show')['output']
 act('serialClose')
-assert req('run',sid=sid,lines=['bad','show ip route'],prompt='SW1#',authpw=admin)['closed']
+prior=len(seen)
+assert req('run',sid=sid,recover=device,lines=['bad','show ip route'],prompt='SW1#',authpw=admin)['closed']
 assert 'show ip route' not in seen
+assert seen[prior]=='show running-config',seen[prior:]
+assert seen[-1].startswith('configure replace flash:nmp-'),seen[prior:]
+assert req('healthBoard')['rows']
+assert req('doctor',id=device,log='Success rate is 70 percent')['issues']
+assert req('notice',start=23,end=6,hour=8,daily=False,authpw=admin)=={}
+assert s.doctor.quiet(s.DB['notice'],1) and not s.doctor.quiet(s.DB['notice'],6)
+assert s.doctor.changed('hostname a','hostname b')
+assert not s.doctor.changed('! Last configuration change at 1','! Last configuration change at 2')
+fixture={'mac':[['aa','Gi1','1','192.0.2.1'],['bb','Gi2','1','192.0.2.1']]}
+s.doctor.enrich(fixture,{'rate':'Gi1 is up, line protocol is up\n 12 input errors, 4 CRC','logs':'DUPLEX_MISMATCH MACFLAP'})
+assert fixture['crc']['Gi1']==4 and len(fixture['issues'])>=4
+print('Doctor, health, backup before write and explicit failure recovery passed')
 print('PASS: SSH, DB, backup, diff, checkpoint, rollback, Excel, serial loopback, stop on error')
 srv.shutdown()
 
