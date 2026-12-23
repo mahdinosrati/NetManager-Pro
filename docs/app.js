@@ -1,7 +1,9 @@
 const root=document.documentElement
 const language=document.querySelector('#lang')
+let downloads
 function render(en){
   root.lang=en?'en':'fa'
+  if(downloads!==undefined) document.querySelector('output').textContent=downloads.toLocaleString(root.lang)
   root.dir=en?'ltr':'rtl'
   language.textContent=en?'فارسی':'EN'
   document.title='NetManager Pro 2.0 Enterprise | '+(en?'Network management':'مدیریت شبکه')
@@ -30,5 +32,6 @@ slides.forEach((button,i)=>{
 fetch('https://api.github.com/repos/mahdinosrati/NetManager-Pro/releases/latest')
 .then(r=>r.json()).then(data=>{
   const file=data.assets.find(a=>a.name==='Setup.exe')
-  document.querySelector('output').textContent=file.download_count.toLocaleString(root.lang)
+  downloads=file.download_count
+  render(root.lang==='en')
 }).catch(()=>{})
