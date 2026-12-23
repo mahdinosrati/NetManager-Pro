@@ -1,22 +1,24 @@
-<p align="center"><a href="https://mahdinosrati.github.io/NetManager-Pro/"><img width="720" src="docs/assets/social.png" alt="NetManager Pro 2.0 Enterprise"></a></p>
+<p align="center"><a href="https://mahdinosrati.github.io/NetManager-Pro/"><img width="720" src="docs/assets/social.png" alt="NetManager Pro 2.1 Enterprise"></a></p>
 
 <p align="center"><a href="README.md">فارسی</a> · <a href="README.en.md">English</a> · <a href="https://mahdinosrati.github.io/NetManager-Pro/">Website</a> · <a href="https://github.com/mahdinosrati/NetManager-Pro/discussions">Discussions</a></p>
 
-<p align="center"><img src="https://img.shields.io/github/v/release/mahdinosrati/NetManager-Pro" alt="Release"> <img src="https://img.shields.io/badge/Windows-10%20%7C%2011%20x64-blue" alt="Windows x64"> <img src="https://img.shields.io/badge/UI-Persian-teal" alt="Persian"> <img src="https://img.shields.io/badge/Python-3.13-blue" alt="Python"> <img src="https://img.shields.io/github/downloads/mahdinosrati/NetManager-Pro/total?label=asset%20downloads" alt="Asset downloads"> <img src="https://img.shields.io/github/stars/mahdinosrati/NetManager-Pro" alt="Stars"> <img src="https://img.shields.io/github/forks/mahdinosrati/NetManager-Pro" alt="Forks"> <img src="https://img.shields.io/github/last-commit/mahdinosrati/NetManager-Pro" alt="Last commit"> <img src="https://img.shields.io/badge/Setup%202.0.0-28%20MiB-00766e" alt="Installer size"> <a href="https://github.com/mahdinosrati/NetManager-Pro/actions/workflows/windows.yml"><img src="https://github.com/mahdinosrati/NetManager-Pro/actions/workflows/windows.yml/badge.svg" alt="Windows CI"></a></p>
+<p align="center"><img src="https://img.shields.io/github/v/release/mahdinosrati/NetManager-Pro" alt="Release"> <img src="https://img.shields.io/badge/Windows-10%20%7C%2011%20x64-blue" alt="Windows x64"> <img src="https://img.shields.io/badge/UI-Persian-teal" alt="Persian"> <img src="https://img.shields.io/badge/Python-3.13-blue" alt="Python"> <img src="https://img.shields.io/github/downloads/mahdinosrati/NetManager-Pro/total?label=asset%20downloads" alt="Asset downloads"> <img src="https://img.shields.io/github/stars/mahdinosrati/NetManager-Pro" alt="Stars"> <img src="https://img.shields.io/github/forks/mahdinosrati/NetManager-Pro" alt="Forks"> <img src="https://img.shields.io/github/last-commit/mahdinosrati/NetManager-Pro" alt="Last commit"> <img src="https://img.shields.io/badge/Setup%202.1.0-28%20MiB-00766e" alt="Installer size"> <a href="https://github.com/mahdinosrati/NetManager-Pro/actions/workflows/windows.yml"><img src="https://github.com/mahdinosrati/NetManager-Pro/actions/workflows/windows.yml/badge.svg" alt="Windows CI"></a></p>
 
 <p align="center"><a href="https://github.com/mahdinosrati/NetManager-Pro/releases/latest/download/Setup.exe"><img src="docs/assets/download.svg" width="300" alt="Download Setup.exe"></a><br><a href="https://github.com/mahdinosrati/NetManager-Pro/releases/latest/download/Setup.sha256">SHA256</a> · <a href="https://github.com/mahdinosrati/NetManager-Pro/releases/latest">Release notes</a></p>
 
-# NetManager Pro 2.0 Enterprise
+# NetManager Pro 2.1 Enterprise
 
 A Persian-language desktop for Windows 10 and 11 x64. Inspect switch ports, generate Cisco commands with CLI modes and review changes before running them over SSH.
 
 [Features](#features) · [Gallery](#gallery) · [Installation](INSTALLATION.md) · [Compatibility](#compatibility) · [English website](https://mahdinosrati.github.io/NetManager-Pro/?lang=en)
 
-**The v2.0.0 installer is unsigned.** Check the SHA256 file and follow your organization's software approval process before installing.
+**The v2.1.0 installer is unsigned.** Check the SHA256 file and follow your organization's software approval process before installing.
 
 ![Offline lab tour](docs/assets/demo.gif)
 
 ## Features
+
+Version 2.1 adds a tray menu for verified GitHub downloads, a masked one-time setup code, new icons and 32 offline switch examples. Close the tray and install 2.1 manually to upgrade from 2.0. Future updates require manual installation after downloading.
 
 | Workflow | Version 1 | Enterprise 2 |
 |---|---|---|

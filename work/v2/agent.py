@@ -745,7 +745,7 @@ def document(d):
     def para(t,heading=False):
         p=doc.add_heading(t,level=1) if heading else doc.add_paragraph(t)
         p._p.get_or_add_pPr().append(OxmlElement('w:bidi'))
-    para('NetManager Pro 2.0 Enterprise',True)
+    para('NetManager Pro 2.1 Enterprise',True)
     para('گزارش تجهیزات شبکه   •   '+stamp())
     for item in d['tables'][:15]:
         para(item['name'],True)
@@ -939,7 +939,7 @@ def process(d,key):
 
 class Agent(win32serviceutil.ServiceFramework):
     _svc_name_='NetManagerPro2'
-    _svc_display_name_='NetManager Pro 2.0 Enterprise'
+    _svc_display_name_='NetManager Pro 2.1 Enterprise'
     def SvcStop(self):
         self.ReportServiceStatus(win32service.SERVICE_STOP_PENDING)
         DONE.set()
@@ -972,7 +972,7 @@ def selftest():
         ans=process(dict(action='register',account='test',pw='test+LAB-Account',pin='123456'),'')
         key=ans['token']
         assert len(process(dict(action='demo'),key)['ports'])==24
-        assert 'NetManager Pro 2.0 Enterprise' in (ROOT/'Assistant.html').read_text(encoding='utf8')
+        assert 'NetManager Pro 2.1 Enterprise' in (ROOT/'Assistant.html').read_text(encoding='utf8')
         assert len(process(dict(action='otpStart'),key)['qr'])>100
         assert process(dict(action='word',tables=[dict(name='test',rows=[['OK']])]),key)['file']
         assert process(dict(action='excel',tables=[dict(name='test',rows=[['OK']])]),key)['file']

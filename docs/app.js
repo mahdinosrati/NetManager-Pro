@@ -6,7 +6,7 @@ function render(en){
   if(downloads!==undefined) document.querySelector('output').textContent=downloads.toLocaleString(root.lang)
   root.dir=en?'ltr':'rtl'
   language.textContent=en?'فارسی':'EN'
-  document.title='NetManager Pro 2.0 Enterprise | '+(en?'Network management':'مدیریت شبکه')
+  document.title='NetManager Pro 2.1 Enterprise | '+(en?'Network management':'مدیریت شبکه')
 }
 render(new URLSearchParams(location.search).get('lang')==='en')
 language.onclick=()=>{

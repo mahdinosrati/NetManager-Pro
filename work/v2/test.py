@@ -56,7 +56,10 @@ s.TOKEN='guest'
 assert req('state')['locked']
 (s.HOME/'first.txt').write_text('123456')
 admin='sample-secure-local-2026'
+assert req('welcome')['fresh']
 s.TOKEN=req('register',account='owner',pin='123456',pw=admin)['token']
+assert not req('welcome')['fresh'] and not (s.HOME/'first.txt').exists()
+assert 'error' in req('register',account='duplicate',pin='123456',pw=admin)
 assert req('userSave',name='reader',role='Read Only',newpw=admin)['challenge']
 assert req('userSave',name='reader',role='Read Only',newpw=admin,authpw=admin)=={}
 old=s.TOKEN
@@ -64,6 +67,8 @@ s.TOKEN=req('signin',account='reader',pw=admin)['token']
 assert 'error' in req('probe')
 assert 'error' in req('userDel',name='owner',authpw=admin)
 assert req('who')['role']=='Read Only'
+import time
+if time.time()%30>26:time.sleep(4)
 secret=req('otpStart')['secret']
 assert req('otpConfirm',authpw=admin,code=s.pyotp.TOTP(secret).now())=={}
 assert req('logout')['closed']

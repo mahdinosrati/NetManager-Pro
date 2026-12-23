@@ -17,6 +17,7 @@ jobs:
         run: |
           python -m venv work/venv
           ./work/venv/Scripts/python -m pip install -r work/v2/requirements.txt
+      - run: node work/v2/test-assistant.cjs
       - run: ./work/compile.ps1
       - run: ./work/venv/Scripts/python -B work/v2/test.py
       - name: Build and test Monitor

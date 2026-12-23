@@ -1,8 +1,8 @@
-<p align="center"><a href="https://mahdinosrati.github.io/NetManager-Pro/"><img width="720" src="docs/assets/social.png" alt="NetManager Pro 2.0 Enterprise"></a></p>
+<p align="center"><a href="https://mahdinosrati.github.io/NetManager-Pro/"><img width="720" src="docs/assets/social.png" alt="NetManager Pro 2.1 Enterprise"></a></p>
 
 <p align="center"><a href="README.md">فارسی</a> · <a href="README.en.md">English</a> · <a href="https://mahdinosrati.github.io/NetManager-Pro/">Website</a> · <a href="https://github.com/mahdinosrati/NetManager-Pro/discussions">Discussions</a></p>
 
-<p align="center"><img src="https://img.shields.io/github/v/release/mahdinosrati/NetManager-Pro" alt="Release"> <img src="https://img.shields.io/badge/Windows-10%20%7C%2011%20x64-blue" alt="Windows x64"> <img src="https://img.shields.io/badge/UI-Persian-teal" alt="Persian"> <img src="https://img.shields.io/badge/Python-3.13-blue" alt="Python"> <img src="https://img.shields.io/github/downloads/mahdinosrati/NetManager-Pro/total?label=asset%20downloads" alt="Asset downloads"> <img src="https://img.shields.io/github/stars/mahdinosrati/NetManager-Pro" alt="Stars"> <img src="https://img.shields.io/github/forks/mahdinosrati/NetManager-Pro" alt="Forks"> <img src="https://img.shields.io/github/last-commit/mahdinosrati/NetManager-Pro" alt="Last commit"> <img src="https://img.shields.io/badge/Setup%202.0.0-28%20MiB-00766e" alt="Installer size"> <a href="https://github.com/mahdinosrati/NetManager-Pro/actions/workflows/windows.yml"><img src="https://github.com/mahdinosrati/NetManager-Pro/actions/workflows/windows.yml/badge.svg" alt="Windows CI"></a></p>
+<p align="center"><img src="https://img.shields.io/github/v/release/mahdinosrati/NetManager-Pro" alt="Release"> <img src="https://img.shields.io/badge/Windows-10%20%7C%2011%20x64-blue" alt="Windows x64"> <img src="https://img.shields.io/badge/UI-Persian-teal" alt="Persian"> <img src="https://img.shields.io/badge/Python-3.13-blue" alt="Python"> <img src="https://img.shields.io/github/downloads/mahdinosrati/NetManager-Pro/total?label=asset%20downloads" alt="Asset downloads"> <img src="https://img.shields.io/github/stars/mahdinosrati/NetManager-Pro" alt="Stars"> <img src="https://img.shields.io/github/forks/mahdinosrati/NetManager-Pro" alt="Forks"> <img src="https://img.shields.io/github/last-commit/mahdinosrati/NetManager-Pro" alt="Last commit"> <img src="https://img.shields.io/badge/Setup%202.1.0-28%20MiB-00766e" alt="Installer size"> <a href="https://github.com/mahdinosrati/NetManager-Pro/actions/workflows/windows.yml"><img src="https://github.com/mahdinosrati/NetManager-Pro/actions/workflows/windows.yml/badge.svg" alt="Windows CI"></a></p>
 
 <p align="center"><a href="https://github.com/mahdinosrati/NetManager-Pro/releases/latest/download/Setup.exe"><img src="docs/assets/download.svg" width="300" alt="Download Setup.exe"></a><br><a href="https://github.com/mahdinosrati/NetManager-Pro/releases/latest/download/Setup.sha256">SHA256</a> · <a href="https://github.com/mahdinosrati/NetManager-Pro/releases/latest">Release notes</a></p>
 
@@ -12,7 +12,7 @@
 
 [دانلود مستقیم Setup.exe](https://github.com/mahdinosrati/NetManager-Pro/releases/latest/download/Setup.exe) · [امکانات](#features) · [گالری](#gallery) · [نصب](#install) · [سازگاری](#compatibility) · [مستندات](#docs)
 
-**نسخهٔ ۲٫۰٫۰ امضای دیجیتال ندارد.** پیش از نصب [راهنمای تصویری و بررسی هش](INSTALLATION.md) را بخوانید.
+**نسخهٔ ۲٫۱٫۰ امضای دیجیتال ندارد.** پیش از نصب [راهنمای تصویری و بررسی هش](INSTALLATION.md) را بخوانید.
 
 از نمای پورت‌ها تا پیش‌نمایش دستور و پایش ترافیک در آزمایشگاه آفلاین
 
@@ -21,6 +21,14 @@
 <a id="features"></a>
 
 ## امکانات برنامه
+
+
+- در سینی ویندوز، «به‌روزرسانی از GitHub» آخرین نسخهٔ پایدار را بررسی می‌کند. بسته پس از تطبیق اندازه، هش GitHub و Setup.sha256 ذخیره می‌شود. نصب دستی است.
+- کد راه‌اندازی ۲۴ نویسه‌ای فقط برای ساخت اولین مدیر است. دکمهٔ کپی در نصب‌کننده جای نمایش کد را گرفته است. ورود دومرحله‌ای تغییری نکرده است.
+- دستیار آفلاین سیسکو ۳۲ نمونه دارد. «علت قطعی پورت ۷» را برای دریافت دستورهای بررسی لینک، VLAN و STP امتحان کنید.
+- آیکون جدید در فایل‌های ویندوز، صفحهٔ ورود و سربرگ برنامه قرار دارد.
+
+برای ارتقا از ۲.۰، برنامه و آیکون سینی را ببندید و Setup.exe را دستی اجرا کنید. در نسخه‌های بعد از منوی جدید استفاده کنید. بسته امضای دیجیتال ندارد. هش را پیش از نصب بررسی کنید. تست‌ها با دادهٔ آزمایشی انجام شده‌اند. نصب و ارتقا روی سیستم واقعی و عملکرد روی سوئیچ فیزیکی تأیید نشده است.
 
 | بخش | کاربرد |
 | --- | --- |
@@ -63,7 +71,7 @@
 
 ## نصب و اولین ورود
 
-۱. [نصب‌کنندهٔ ویندوز](https://github.com/mahdinosrati/NetManager-Pro/releases/download/v2.0.0/Setup.exe) و [فایل هش](https://github.com/mahdinosrati/NetManager-Pro/releases/download/v2.0.0/Setup.sha256) را در یک پوشه ذخیره کنید. نیازی به نصب جداگانهٔ Python یا فونت فارسی ندارید.
+۱. [نصب‌کنندهٔ ویندوز](https://github.com/mahdinosrati/NetManager-Pro/releases/download/v2.1.0/Setup.exe) و [فایل هش](https://github.com/mahdinosrati/NetManager-Pro/releases/download/v2.1.0/Setup.sha256) را در یک پوشه ذخیره کنید. نیازی به نصب جداگانهٔ Python یا فونت فارسی ندارید.
 
 ۲. فایل نصب **امضای دیجیتال ناشر ندارد**. برای بررسی سلامت دانلود، در همان پوشه PowerShell را باز کنید و دو مقدار زیر را مقایسه کنید. اگر متفاوت بودند، فایل را اجرا نکنید.
 

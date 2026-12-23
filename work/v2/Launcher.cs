@@ -6,10 +6,10 @@ using System.Drawing;
 using System.Reflection;
 using System.Security.Cryptography;
 using System.Threading;
-[assembly:AssemblyTitle("NetManager Pro 2.0 Enterprise")]
-[assembly:AssemblyVersion("2.0.0.0")]
+[assembly:AssemblyTitle("NetManager Pro 2.1 Enterprise")]
+[assembly:AssemblyVersion("2.1.0.0")]
 class Launcher:ApplicationContext{
- const string title="NetManager Pro 2.0 Enterprise";
+ const string title="NetManager Pro 2.1 Enterprise";
  NotifyIcon icon=new NotifyIcon();
  static void Open(){
  try{
@@ -23,7 +23,8 @@ class Launcher:ApplicationContext{
  public Launcher(){
  var menu=new ContextMenuStrip();
  menu.Items.Add("باز کردن برنامه",null,(s,e)=>Open());
- menu.Items.Add("بررسی بستهٔ به‌روزرسانی",null,(s,e)=>UpdateFile());
+ menu.Items.Add("به‌روزرسانی از GitHub",null,(s,e)=>Updates.Run(icon));
+ menu.Items.Add("بررسی بستهٔ محلی",null,(s,e)=>UpdateFile());
  menu.Items.Add("خروج از سینی ویندوز",null,(s,e)=>ExitThread());
  icon.Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);icon.Text=title;icon.ContextMenuStrip=menu;icon.Visible=true;icon.DoubleClick+=(s,e)=>Open();Open();}
  void UpdateFile(){
