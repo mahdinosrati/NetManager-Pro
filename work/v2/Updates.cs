@@ -17,7 +17,7 @@ static class Updates {
  static WebClient Client(){
   ServicePointManager.SecurityProtocol=SecurityProtocolType.Tls12;
   var c=new WebClient();
-  c.Headers["User-Agent"]="NetManager-Pro/2.3";
+  c.Headers["User-Agent"]="NetManager-Pro/3.0-preview";
   return c;
  }
  public static Release Latest(){
@@ -56,13 +56,17 @@ static class Updates {
    }
   }finally{if(File.Exists(part))File.Delete(part);}
  }
+ public static bool Newer(Version remote,Version installed,bool preview){
+  var stable=new Version(installed.Major,installed.Minor,installed.Build);
+  return remote>stable || (preview && remote==stable);
+ }
  public static async void Run(NotifyIcon icon){
   if(busy){MessageBox.Show("بررسی یا دریافت هنوز در حال انجام است.",title);return;}
   busy=true;
   try{
    var r=await Task.Run(()=>Latest());
    var current=Assembly.GetExecutingAssembly().GetName().Version;
-   if(new Version(r.tag_name.Substring(1))<=current){
+   if(!Newer(new Version(r.tag_name.Substring(1)),current,Assembly.GetExecutingAssembly().GetCustomAttributes(typeof(AssemblyInformationalVersionAttribute),false).Length>0 && Application.ProductVersion.Contains("-"))){
     MessageBox.Show("نسخهٔ جدیدتری پیدا نشد. نسخهٔ فعلی "+current.ToString(3),title);return;
    }
    using(var dialog=new SaveFileDialog{Title="ذخیرهٔ نسخهٔ "+r.tag_name,FileName="Setup.exe",Filter="Setup.exe|Setup.exe"}){

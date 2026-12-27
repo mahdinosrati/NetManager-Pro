@@ -135,10 +135,19 @@ act('unsave')
 assert not act('state')['dev'][0]['saved']
 book=act('excel',tables=[dict(name='VLAN',rows=[['test'],['VLAN 10']])])
 assert zipfile.ZipFile(io.BytesIO(s.base64.b64decode(book['file']))).testzip()==None
+full=act('excel',tables=[dict(name='tab'+str(n),rows=[['test']]) for n in range(14)])
+with zipfile.ZipFile(io.BytesIO(s.base64.b64decode(full['file']))) as wb:
+ assert 'xl/worksheets/sheet14.xml' in wb.namelist()
+print('PASS all 14 Excel sheets')
 s.CURRENT_COM=s.TOKEN
 s.COM=s.serial.serial_for_url('loop://',timeout=.05)
 assert 'show' in act('serialWrite',line='show')['output']
 act('serialClose')
+assert act('run',lines=['configure terminal','end'],prompt='SW1#')['prompt']=='SW1#'
+device_row=act('state')['dev'][0]
+change=device_row['changes'][0]
+assert change['before']!=change['after'] and change['after']==device_row['copies'][0]['uid']
+assert act('diff',old=change['before'],new=change['after'])['text']
 prior=len(seen)
 assert req('run',sid=sid,recover=device,lines=['bad','show ip route'],prompt='SW1#',authpw=admin)['closed']
 assert 'show ip route' not in seen
@@ -155,6 +164,20 @@ s.doctor.enrich(fixture,{'rate':'Gi1 is up, line protocol is up\n 12 input error
 assert fixture['crc']['Gi1']==4 and len(fixture['issues'])>=4
 print('Doctor, health, backup before write and explicit failure recovery passed')
 print('PASS: SSH, DB, backup, diff, checkpoint, rollback, Excel, serial loopback, stop on error')
+dev={'cred':{'user':'fixture'},'watch':True,'period':1}
+for i in range(10):s.retry_policy(dev,s.Stop('temporary'))
+assert dev['watch'] and dev['cred'] and 895<dev['retry']-time.time()<=900
+s.retry_policy(dev,s.IdentityFailure('changed key'))
+assert not dev['watch'] and 'cred' not in dev
+dev={}
+for i in range(4):
+    sample={'ports':[{'name':'Gi1','state':'up' if i%2 else 'down'}]}
+    finding=s.doctor.trends(dev,sample,1000+i*90)
+    dev['snap']=sample
+assert len(finding)==1 and s.doctor.rating(finding,True)==85
+assert s.doctor.rating([],False) is None
+assert len(s.doctor.inspect({},'DNS timeout DHCP timeout BROADCAST_STORM TDR short'))==4
+print('PASS retry policy, health score, flapping, doctor and SSH change tracking')
 srv.shutdown()
 
 

@@ -8,6 +8,17 @@ TOKEN=secrets.token_urlsafe(32)
 LOCK=threading.Lock()
 SESSION=None
 class Stop(Exception): pass
+class IdentityFailure(Stop): pass
+ACTIVE_TRANSFERS={}
+
+def retry_policy(x,error):
+    if isinstance(error,(IdentityFailure,paramiko.AuthenticationException)):
+        x.pop('cred',None)
+        x.update(period=0,watch=False,retry=0,failures=0)
+        return
+    failures=min(6,x.get('failures',0)+1)
+    x.update(failures=failures,retry=time.time()+min(900,30*2**(failures-1)))
+
 
 def target(d):
     host=d['host'].strip()
@@ -108,6 +119,7 @@ def examine(x,snap):
         before=old.get('crc',{}).get(p)
         if before is not None and n>before:
             issues.insert(0,[2,p+' · افزایش CRC به میزان '+str(n-before),'کابل و ماژول را بررسی کن.','show interfaces counters errors',''])
+    issues.extend(doctor.trends(x,snap,time.time()))
     known={i[1] for i in old.get('issues',[])}
     for item in [i for i in issues if i[0]==2 and i[1] not in known][:3]:
         record(x['id'],'پزشک شبکه',item[1],True)
@@ -122,7 +134,7 @@ def health_board():
         if not s:issues.append([0,'بدون نمونه','دادهٔ دستگاه را دریافت کن.','',''])
         with SQL_LOCK:
             success,n=VAULT.execute('select sum(ok),count(*) from samples where id=? and t>=?',(x['id'],int(time.time())-86400)).fetchone()
-        rows.append(dict(id=x['id'],name=x['name'],site=x.get('site',''),at=s.get('at','—'),watch=x.get('watch',False),issues=issues[:80],cpu=s.get('cpu'),ram=s.get('ram'),temp=s.get('temperature'),up=s.get('uptime'),n=n,sla=round(100*success/n,2) if n else None))
+        rows.append(dict(score=doctor.rating(issues,bool(s)),retry=x.get('retry',0),id=x['id'],name=x['name'],site=x.get('site',''),at=s.get('at','—'),watch=x.get('watch',False),issues=issues[:80],cpu=s.get('cpu'),ram=s.get('ram'),temp=s.get('temperature'),up=s.get('uptime'),n=n,sla=round(100*success/n,2) if n else None))
     return rows
 
 def dispatch_alert(id,kind,msg):
@@ -195,7 +207,14 @@ def api(d):
     log=[]
     point=None
     try:
-        if is_change(lines):point=guard_change(s,d)
+        change=None
+        if is_change(lines):
+            point=guard_change(s,d)
+            device=DB['dev'][s['id']]
+            change=dict(at=stamp(),user=PERSON.user,before=device['copies'][0]['uid'],after='',count=len(lines),result='در حال اجرا',risk='زیاد' if any(re.search(r'(?i)shutdown|trunk|route|access-list|spanning-tree|no vlan|reload|boot system',l) for l in lines) else 'نیازمند بازبینی')
+            device.setdefault('changes',[]).insert(0,change)
+            del device['changes'][100:]
+            persist()
         deadline=time.monotonic()+120
         for line in lines:
             if time.monotonic()>deadline:raise Stop('مهلت اجرای مجموعه پایان یافت.')
@@ -210,9 +229,23 @@ def api(d):
                 if point:raise Stop('خطای دستور. '+recover_change(s,point))
                 raise Stop('پیام خطا یا هشدار دریافت شد. دستورهای بعدی ارسال نشدند.')
             if sum(map(len,log))>1000000:raise Stop('سقف حجم خروجی رسید.')
+        if change:
+            change['result']='ارسال شد · بررسی دستی لازم است'
+            if device.get('vendor','Cisco IOS')=='Cisco IOS' and re.fullmatch(r'[\w./:@-]+#',s['prompt']):
+                try:
+                    backup(device,s)
+                    change['after']=device['copies'][0]['uid']
+                    change['result']='پیکربندی پس از اجرا دریافت شد'
+                except Exception:
+                    change['result']='ارسال شد · بکاپ پس از اجرا ناموفق بود'
+                    log.append(change['result'])
+            persist()
         s['last']=time.monotonic()
         return dict(output='\n'.join(log+[s['prompt']]),prompt=s['prompt'])
     except Exception as e:
+        if change:
+            change['result']='خطا · نتیجه را روی دستگاه بررسی کن'
+            persist()
         close()
         return dict(output='\n'.join(log),closed=True,error=(str(e) if isinstance(e,Stop) else 'ارتباط قطع شد.')+' تغییرات قبلی ممکن است اعمال شده باشند.')
 
@@ -247,7 +280,7 @@ def record(id,kind,msg,alert=False):
     del DB['events'][1000:]
     persist()
 def public():
-    return dict(dev=[{k:v for k,v in x.items() if k not in ('cred','snap','fp')}|{'saved':bool(x.get('cred'))} for x in DB['dev'].values()],events=DB['events'],dark=DB['dark'])
+    return dict(dev=[{k:v for k,v in x.items() if k not in ('cred','snap','fp','flaps')}|{'saved':bool(x.get('cred'))} for x in DB['dev'].values()],events=DB['events'],dark=DB['dark'])
 def devkey(d):return str(target(d)[0]).lower()+'|'+str(target(d)[1])
 def devinfo(d):
     x=DB['dev'].get(d.get('id'))
@@ -309,7 +342,7 @@ def parse(raw):
             name=first(r'^(?:Device ID|System Name):[ \t]*(.+)',block)
             if name:nodes.append([name,first(r'^(?:Interface|Local Intf|Local Port id):[ \t]*([^,\n]+)',block),first(r'Port ID(?: \(outgoing port\))?:[ \t]*(.+)',block),key.upper()])
     for row in raw.get('logs','').splitlines():
-        if re.search('NATIVE_VLAN_MISMATCH|DUPLEX_MISMATCH|ERR_DISABLE|PWR_DENY|MACFLAP|LOOP|DUPADDR|UPDOWN',row,re.I):notes.append(row[-220:])
+        if re.search('NATIVE_VLAN_MISMATCH|DUPLEX_MISMATCH|ERR_DISABLE|PWR_DENY|MACFLAP|LOOP|DUPADDR|UPDOWN|STORM_CONTROL|DHCPD-4',row,re.I):notes.append(row[-220:])
     trunk=raw.get('trunk','')
     for row in trunk.splitlines():
         if 'not-trunking' in row.lower():notes.append(row+' · حالت دو سر ترانک را بررسی کن.')
@@ -318,7 +351,7 @@ def parse(raw):
     return dict(at=stamp(),ports=ports,nodes=nodes,mac=mac,vlans=vlans,notes=notes[:80],poe=raw.get('poe',''),stack=raw.get('stack',''),trunk=trunk,
         cpu=first(r'five seconds:\s*(\d+%)',raw.get('cpu','')),ram=str(round(100*int(mem[2])/max(1,int(mem[1]))))+'%' if mem else '',uptime=first(r'uptime is (.+)',ver),version=first(r'Version ([\w.()-]+)',ver))
 
-SHOW={'version':'version','cpu':'processes cpu | include CPU utilization','ram':'memory statistics | include Processor Pool','status':'interfaces status','brief':'ip interface brief','vlan':'vlan brief','trunk':'interfaces trunk','poe':'power inline','stack':'switch','cdp':'cdp neighbors detail','lldp':'lldp neighbors detail','mac':'mac address-table dynamic','arp':'ip arp','logs':'logging | include MISMATCH|ERR_DISABLE|PWR_DENY|MACFLAP|LOOP|DUPADDR|UPDOWN'}
+SHOW={'version':'version','cpu':'processes cpu | include CPU utilization','ram':'memory statistics | include Processor Pool','status':'interfaces status','brief':'ip interface brief','vlan':'vlan brief','trunk':'interfaces trunk','poe':'power inline','stack':'switch','cdp':'cdp neighbors detail','lldp':'lldp neighbors detail','mac':'mac address-table dynamic','arp':'ip arp','logs':'logging | include MISMATCH|ERR_DISABLE|PWR_DENY|MACFLAP|LOOP|DUPADDR|UPDOWN|STORM_CONTROL|DHCPD-4'}
 def grab(x,s):
     snap=collect(x,s)
     examine(x,snap)
@@ -384,7 +417,7 @@ def sheet(d):
     stream=io.BytesIO()
     book=xlsxwriter.Workbook(stream,{'in_memory':True,'strings_to_formulas':False,'strings_to_urls':False})
     header=book.add_format({'bold':1,'font_color':'white','bg_color':'#173956','align':'right'})
-    for item in d['tables'][:12]:
+    for item in d['tables'][:20]:
         ws=book.add_worksheet(item['name'][:31]);ws.right_to_left();ws.freeze_panes(1,0)
         ws.set_column(0,10,26);ws.set_row(0,26)
         for i,row in enumerate(item['rows'][:10001]):
@@ -421,9 +454,9 @@ def connect(d):
         if not user or not d['password']:raise Stop('نام کاربر و رمز لازم است.')
         tr,fp,_=dial(d)
         try:
-            if fp!=d['fp']:raise Stop('کلید میزبان تغییر کرده است. اتصال متوقف شد.')
+            if fp!=d['fp']:raise IdentityFailure('کلید میزبان تغییر کرده است. اتصال متوقف شد.')
             tr.auth_password(user,d['password'],fallback=False)
-            if not tr.is_authenticated():raise Stop('ورود کامل نشد.')
+            if not tr.is_authenticated():raise IdentityFailure('ورود کامل نشد.')
             ch=tr.open_session(timeout=10)
             ch.settimeout(10)
             ch.get_pty(term='vt100',width=240,height=1000)
@@ -434,10 +467,10 @@ def connect(d):
                 send(ch,'enable')
                 _,prompt=receive(ch,enable=True)
                 if prompt==':':
-                    if re.search(r'[\r\n\x00]',d['enable']):raise Stop('رمز معتبر نیست.')
+                    if re.search(r'[\r\n\x00]',d['enable']):raise IdentityFailure('رمز معتبر نیست.')
                     send(ch,d['enable'])
                     _,prompt=receive(ch,enable=True)
-                if not prompt.endswith('#'):raise Stop('ورود به حالت مدیریتی موفق نبود.')
+                if not prompt.endswith('#'):raise IdentityFailure('ورود به حالت مدیریتی موفق نبود.')
             if (vendor=='Cisco IOS' and prompt.endswith('#')) or vendor in ('HP Comware','Aruba CX'):
                 send(ch,{'HP Comware':'screen-length disable','Aruba CX':'no page'}.get(vendor,'terminal length 0'))
                 msg,prompt=receive(ch)
@@ -638,7 +671,7 @@ def expire_all():
     for key in list(LOGINS):
         if time.monotonic()-LOGINS[key]['at']>900:release(key)
     for key,s in list(SESS.items()):
-        if time.monotonic()-s['last']>300:
+        if s['id'] not in ACTIVE_TRANSFERS and time.monotonic()-s['last']>300:
             s['tr'].close();SESS.pop(key,None)
 def auth(d,key):
     a=d['action']
@@ -658,7 +691,7 @@ def auth(d,key):
     if key not in LOGINS:return dict(locked=True,error='نشست قفل شد. دوباره وارد شو.')
     user=PERSON.user=LOGINS[key]['user'];account=DB['people'][user];role=account['role']
     if a=='logout' or a=='finish':release(key);return dict(closed=True)
-    if a not in ['state','idle','serialRead','metrics','snapshot','messages','heartbeat']:LOGINS[key]['at']=time.monotonic()
+    if a not in ['state','idle','iosProgress','healthBoard','bell','doctor','serialRead','metrics','snapshot','messages','heartbeat']:LOGINS[key]['at']=time.monotonic()
     if a=='idle':
         if d.get('active'):LOGINS[key]['at']=time.monotonic()
         return dict(ok=True)
@@ -680,7 +713,7 @@ def auth(d,key):
         for k,r in list(LOGINS.items()):
             if k!=key and r['user']==user:release(k)
         persist();return {}
-    safe={'imageCheck','healthBoard','doctor','bell','demo','search','state','snapshot','excel','dash','registry','metrics','word','messages','who','theme','tabs','topology'}
+    safe={'iosProgress','imageCheck','healthBoard','doctor','bell','demo','search','state','snapshot','excel','dash','registry','metrics','word','messages','who','theme','tabs','topology'}
     operate=safe|{'refresh','ping','trace','dns','probe','login','run','close','backup','newitem','delitem','mapSave','analyze','imageCheck'}
     if role!='Admin' and (a not in (safe if role=='Read Only' else operate) or (a=='login' and d.get('remember'))):
         raise Stop('نقش کاربری اجازهٔ این عملیات را ندارد.')
@@ -786,7 +819,7 @@ def worker():
             if DONE.is_set():return
             with LOCK:
                 x=DB['dev'].get(id)
-                if not x or 'cred' not in x or time.time()<x.get('retry',0):continue
+                if id in ACTIVE_TRANSFERS or not x or 'cred' not in x or time.time()<x.get('retry',0):continue
                 due=x.get('period') and time.time()-x.get('lastBackup',0)>=86400*x['period']
                 monitor=x.get('watch') and time.time()-x.get('checked',0)>=90
                 if not(monitor or due):continue
@@ -796,21 +829,20 @@ def worker():
                 s=connect(task)
                 if monitor:sn=collect(task,s)
                 with LOCK:
-                    if DB['dev'].get(id) is not x or not x.get('cred') or x.get('fp')!=task['fp']:continue
+                    if id in ACTIVE_TRANSFERS or DB['dev'].get(id) is not x or not x.get('cred') or x.get('fp')!=task['fp']:continue
                     if monitor:
                         examine(x,sn);dropped(x,sn['ports']);metric(x,sn);x.update(snap=sn,at=sn['at'],checked=time.time())
                     if due:backup(x,s)
                     if x.get('health')!='ok':record(id,'پایش','اتصال برقرار شد.',x.get('health')=='fault')
-                    x.update(lastCheck=stamp(),health='ok');persist()
+                    x.update(lastCheck=stamp(),health='ok',retry=0,failures=0);persist()
             except Exception as exc:
                 with LOCK:
-                    if not DB['dev'].get(id):continue
-                    if isinstance(exc,(Stop,paramiko.AuthenticationException)):
-                        x.pop('cred',None);x.update(period=0,watch=False)
+                    if id in ACTIVE_TRANSFERS or DB['dev'].get(id) is not x or x.get('cred')!=task.get('cred') or x.get('fp')!=task['fp']:continue
+                    retry_policy(x,exc)
                     if monitor:metric(x,{},0)
                     x['cause']='خطای ورود SSH' if isinstance(exc,paramiko.AuthenticationException) else 'پاسخ یا هویت دستگاه تأیید نشد' if isinstance(exc,Stop) else 'مهلت پاسخ تمام شد' if isinstance(exc,TimeoutError) else 'ارتباط یا دریافت داده ناموفق بود'
                     if x.get('health')!='fault':record(id,'هشدار',x['cause'],True)
-                    x.update(health='fault',retry=time.time()+180,lastCheck=stamp());persist()
+                    x.update(health='fault',lastCheck=stamp());persist()
             finally:
                 if s:s['tr'].close()
 
@@ -855,9 +887,9 @@ def document(d):
     def para(t,heading=False):
         p=doc.add_heading(t,level=1) if heading else doc.add_paragraph(t)
         p._p.get_or_add_pPr().append(OxmlElement('w:bidi'))
-    para('NetManager Pro 2.3 Enterprise',True)
+    para('NetManager Pro 3.0 Enterprise Preview',True)
     para('گزارش تجهیزات شبکه   •   '+stamp())
-    for item in d['tables'][:15]:
+    for item in d['tables'][:20]:
         para(item['name'],True)
         rows=item['rows'][:1001]
         if not rows:continue
@@ -963,6 +995,9 @@ def info2(d,key):
         if cfg['mail'] and (not cfg['pass'] or not cfg['sender'] or not cfg['to'] or not cfg['smtp']):raise Stop('تنظیمات ایمیل را کامل کن.')
         if cfg['telegram'] and (not cfg['chat'] or not cfg['bot']):raise Stop('توکن و مقصد تلگرام لازم است.')
         DB['alerts']=cfg;persist();return {}
+    if a=='iosProgress':
+        job=ACTIVE_TRANSFERS.get(d.get('id'))
+        return job.get('report',{}) if job and job['owner']==key else {}
     if a=='imageCheck':
         uid=d['uid']
         u=DB['images'].get(uid)
@@ -1031,7 +1066,21 @@ def upgrade_request(d,key):
     b=DB['images'].get(uid)
     if not b:raise Stop('فایل مخزن پیدا نشد.')
     path=HOME/(uid+'.img')
+    def unlocked(fn):
+        global SESSION
+        SESSION=None
+        LOCK.release()
+        try:value=fn()
+        finally:
+            LOCK.acquire()
+            SESSION=s
+        if key not in LOGINS or SESS.get(s['sid']) is not s or DB['people'].get(PERSON.user,{}).get('role')!='Admin' or DONE.is_set():
+            raise Stop('نشست مدیریت پایان یافت. ادامه متوقف شد.')
+        return value
     def run(cmd):
+        if cmd.startswith('verify ') and a=='iosStage':
+            ACTIVE_TRANSFERS[x['id']]['report']=dict(step='verify')
+            return unlocked(lambda:execute(s,cmd,240))
         return execute(s,cmd,240 if cmd.startswith('verify ') else 45)
     def save(live,saved):
         backups=[]
@@ -1067,7 +1116,18 @@ def upgrade_request(d,key):
                 raise Stop('بررسی اولیه را دوباره اجرا کن.')
             plan=item[2]
             record(x['id'],'آغاز ارتقای IOS',b['name'])
-            upgrade2960.stage(run,s,path,b,plan,save)
+            job=dict(owner=key,uid=uid,report=dict(step='backup'))
+            ACTIVE_TRANSFERS[x['id']]=job
+            def upload(session,file,name,size):
+                started=time.monotonic()
+                def progress(filename,total,sent):
+                    rate=sent/max(.01,time.monotonic()-started)
+                    job['report']=dict(step='upload',percent=int(100*sent/max(1,total)),speed=int(rate),eta=round((total-sent)/rate) if rate else None)
+                s['progress']=progress
+                try:unlocked(lambda:upgrade2960.transfer(session,file,name,size))
+                finally:s.pop('progress',None)
+            try:upgrade2960.stage(run,s,path,b,plan,save,upload=upload)
+            finally:ACTIVE_TRANSFERS.pop(x['id'],None)
             x['iosPending']=dict(model=plan['model'],sha=b['sha'],name=b['name'],active=plan['active'],fp=s['fp'],uid=uid)
             record(x['id'],'بوت آماده است',b['name']+' · مسیر قبلی '+plan['active'])
             return dict(ready=True)
@@ -1106,6 +1166,12 @@ def process(d,key):
         if a.startswith('serial'):
             if CURRENT_COM and CURRENT_COM!=key:raise Stop('کنسول در اختیار یک نشست دیگر است.')
             CURRENT_COM=key
+        if ACTIVE_TRANSFERS:
+            if a in ('imageEdit','purgeImage') and any(v['uid']==d.get('uid') for v in ACTIVE_TRANSFERS.values()):
+                raise Stop('بسته در حال انتقال است.')
+            if a in ('login','saveDev') and devkey(d) in ACTIVE_TRANSFERS:raise Stop('انتقال دستگاه تمام نشده است.')
+            if a in ('run','close','checkpoint','rollback','refresh','backup','forget','schedule','unsave','iosStage','iosReload','iosPlan','iosStatus') and (d.get('id') in ACTIVE_TRANSFERS or SESS.get(d.get('sid'),{}).get('id') in ACTIVE_TRANSFERS):
+                raise Stop('تا پایان انتقال روی این دستگاه صبر کن.')
         answer=info2(d,key)
         if answer is not None:return answer
         session=SESS.get(d.get('sid'))
@@ -1143,11 +1209,11 @@ def process(d,key):
         if 'session' in locals() and session and SESSION is None and a not in ('login','probe'):SESS.pop(session['sid'],None)
         SESSION=None
         if not COM:CURRENT_COM=''
-        if a not in ('state','welcome','heartbeat','idle','serialRead','metrics','messages','tabs','snapshot','topology','registry'):audit(a,d,result)
+        if a not in ('state','iosProgress','welcome','heartbeat','idle','serialRead','metrics','messages','tabs','snapshot','topology','registry'):audit(a,d,result)
 
 class Agent(win32serviceutil.ServiceFramework):
     _svc_name_='NetManagerPro2'
-    _svc_display_name_='NetManager Pro 2.3 Enterprise'
+    _svc_display_name_='NetManager Pro 3.0 Enterprise Preview'
     def SvcStop(self):
         self.ReportServiceStatus(win32service.SERVICE_STOP_PENDING)
         DONE.set()
@@ -1188,7 +1254,7 @@ def selftest():
         ans=process(dict(action='register',account='test',pw='test+LAB-Account',pin='123456'),'')
         key=ans['token']
         assert len(process(dict(action='demo'),key)['ports'])==24
-        assert 'NetManager Pro 2.3 Enterprise' in (ROOT/'Assistant.html').read_text(encoding='utf8')
+        assert 'NetManager Pro 3.0 Enterprise Preview' in (ROOT/'Assistant.html').read_text(encoding='utf8')
         assert len(process(dict(action='otpStart'),key)['qr'])>100
         assert process(dict(action='word',tables=[dict(name='test',rows=[['OK']])]),key)['file']
         assert process(dict(action='excel',tables=[dict(name='test',rows=[['OK']])]),key)['file']

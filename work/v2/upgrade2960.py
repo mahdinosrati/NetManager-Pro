@@ -72,7 +72,7 @@ def preflight(run,b,installed=False):
     return dict(model=model,current=current,active=active,name=name,version=b['version'],sha=b['sha'],free=free,exists=exists,boot=boot)
 
 def transfer(s,path,name,size):
-    with path.open('rb') as f,SCPClient(s['tr'],socket_timeout=60) as scp:
+    with path.open('rb') as f,SCPClient(s['tr'],socket_timeout=60,progress=s.get('progress')) as scp:
         scp.putfo(f,'flash:/'+name,size=size)
 
 def verify(run,path,b):

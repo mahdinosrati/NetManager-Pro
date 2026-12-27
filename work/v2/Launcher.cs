@@ -6,10 +6,11 @@ using System.Drawing;
 using System.Reflection;
 using System.Security.Cryptography;
 using System.Threading;
-[assembly:AssemblyTitle("NetManager Pro 2.3 Enterprise")]
-[assembly:AssemblyVersion("2.3.0.0")]
+[assembly:AssemblyTitle("NetManager Pro 3.0 Enterprise Preview")]
+[assembly:AssemblyVersion("3.0.0.0")]
+[assembly:AssemblyInformationalVersion("3.0.0-preview.1")]
 class Launcher:ApplicationContext{
- const string title="NetManager Pro 2.3 Enterprise";
+ const string title="NetManager Pro 3.0 Enterprise Preview";
  NotifyIcon icon=new NotifyIcon();
  static void Open(){
  try{

@@ -72,8 +72,17 @@ def test():
         a.execute=lambda s,c,*args:sw.run(c)
         a.close=lambda:None
         a.match=lambda *args:None
-        orig=u.stage
-        u.stage=lambda *args:orig(*args,upload=sw.upload)
+        real_transfer=u.transfer
+        def simulation(session,path,name,size):
+            assert not a.LOCK.locked()
+            session['progress'](name,100,50)
+            with a.LOCK:
+                assert a.process(dict(action='iosProgress',id='lab'),'test')['percent']==50
+                try:a.process(dict(action='close',sid='test'),'test')
+                except a.Stop:pass
+                else:raise AssertionError('session busy')
+            sw.upload()
+        u.transfer=simulation
         def api(action,**kw):return a.process(dict(action=action,id='lab',sid='test',uid='test',confirm='lab',**kw),'test')
         a.DB['people']['admin']['role']='Operator'
         try:api('iosPlan')
@@ -82,7 +91,9 @@ def test():
         a.DB['people']['admin']['role']='Admin'
         assert api('iosStage')['challenge']
         ticket=api('iosPlan')['ticket']
-        assert api('iosStage',ticket=ticket,authpw='fixture')['ready']
+        with a.LOCK:assert api('iosStage',ticket=ticket,authpw='fixture')['ready']
+        u.transfer=real_transfer
+        assert not a.ACTIVE_TRANSFERS
         assert len(x['copies'])==2 and all('hostname TEST' in a.readcopy(x,c['uid']) for c in x['copies'])
         assert sw.boot=='flash:'+new+';flash:'+old and not ch.sent
         assert api('iosReload',phrase='RELOAD lab',authpw='fixture')['requested']

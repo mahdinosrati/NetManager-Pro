@@ -2,6 +2,36 @@
 import re,datetime,asyncio
 from collections import defaultdict
 
+def rating(issues,has_sample):
+    if not has_sample:return None
+    return max(0,100-sum({0:0,1:5,2:15,3:50}[i[0]] for i in issues))
+
+def trends(x,snap,now):
+    history=x.get('flaps',{})
+    old=x.get('snap',{})
+    def state(sample):
+        return {p['name']:p['state'].lower() in ('connected','up','running') for p in sample.get('ports',[]) if p.get('state')}
+    previous,current=state(old),state(snap)
+    issues=[]
+    for port,up in current.items():
+        changes=[v for v in history.get(port,[]) if now-900<=v<=now]
+        if port in previous and previous[port]!=up and 0<=now-x.get('sampleTime',0)<=240:changes.append(now)
+        history[port]=changes[-20:]
+        if len(changes)>=3:
+            issues.append([2,port+' · نوسان لینک در ۱۵ دقیقه','اتصال کابل، ماژول، تغذیه و لاگ هر دو سمت را مقایسه کن.','show interfaces '+port,''])
+    x['flaps']={k:v for k,v in history.items() if v and k in current}
+    x['sampleTime']=now
+    return issues
+
+def log_hints(text):
+    rules=[
+        (r'STORM_CONTROL|BROADCAST_STORM|storm-control.*(?:drop|exceed)','احتمال طوفان ترافیک','نرخ ورودی و شمارندهٔ Broadcast را در دو نمونه مقایسه کن.','show storm-control'),
+        (r'DHCP.*(?:NAK|timeout|pool exhausted|no free|conflict)|DHCPD-4-PING_CONFLICT','مشکل احتمالی DHCP','ظرفیت مخزن آدرس، آدرس تکراری و مسیر Relay را بررسی کن.','show ip dhcp pool'),
+        (r'NXDOMAIN|SERVFAIL|DNS.*(?:timeout|fail)|could not find host|name resolution failed','خطای احتمالی DNS','نتیجهٔ دسترسی با IP را با نام میزبان مقایسه کن.','show hosts'),
+        (r'(?i:TDR).*(?:open|short|impedance mismatch)','نشانهٔ ایراد کابل','نتیجهٔ تست کابل را با وضعیت پورت و زوج‌سیم‌ها تطبیق بده.','show cable-diagnostics tdr interface <PORT>')]
+    return [[2,title,why,cmd,''] for pattern,title,why,cmd in rules if re.search(pattern,text,re.I)]
+
+
 def inspect(s,logs=''):
     issues=[]
     def add(level,reason,step,cmd,fix=''):
@@ -39,6 +69,7 @@ def inspect(s,logs=''):
         for v in re.findall(pat,text,re.I):
             loss=100-float(v) if invert else float(v)
             if 0<loss<=100:add(2,'اتلاف بسته '+str(round(loss,2))+'٪','نتیجه را با مقصد دیگر و شمارندهٔ رابط مقایسه کن.','show interfaces counters errors')
+    issues.extend(log_hints(text))
     return sorted(issues,key=lambda x:-x[0])[:80]
 
 def enrich(s,raw):
