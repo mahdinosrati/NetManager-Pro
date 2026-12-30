@@ -22,6 +22,8 @@ jobs:
       - run: ./work/venv/Scripts/python -B work/v2/test.py
       - run: ./work/venv/Scripts/python -B work/v2/test_upgrade.py
       - run: ./work/venv/Scripts/python -B work/v2/test_enterprise.py
+      - run: ./work/venv/Scripts/python -B work/v2/test_ops4.py
+      - run: node work/v2/test_ops4.cjs
       - name: Build and test Monitor
         run: |
           ./work/package2.ps1

@@ -2,7 +2,7 @@ from pathlib import Path
 import base64, hashlib, hmac, http.server, ipaddress, json, logging, re, secrets, socket, sys, threading, time, webbrowser
 ROOT=Path(__file__).resolve().parent
 
-import paramiko,doctor,asyncio,upgrade2960,enterprise
+import paramiko,doctor,asyncio,upgrade2960,enterprise,ops4
 logging.getLogger('paramiko').addHandler(logging.NullHandler())
 TOKEN=secrets.token_urlsafe(32)
 LOCK=threading.Lock()
@@ -280,7 +280,7 @@ def record(id,kind,msg,alert=False):
     del DB['events'][1000:]
     persist()
 def public():
-    return dict(dev=[{k:v for k,v in x.items() if k not in ('cred','snap','fp','flaps')}|{'saved':bool(x.get('cred'))} for x in DB['dev'].values()],events=DB['events'],dark=DB['dark'])
+    return dict(dev=[{k:v for k,v in x.items() if k not in ('timeline','cred','snap','fp','flaps')}|{'saved':bool(x.get('cred'))} for x in DB['dev'].values()],events=DB['events'],dark=DB['dark'])
 def devkey(d):return str(target(d)[0]).lower()+'|'+str(target(d)[1])
 def devinfo(d):
     x=DB['dev'].get(d.get('id'))
@@ -358,6 +358,9 @@ def grab(x,s):
     x.update(health='ok',lastCheck=stamp())
     metric(x,snap)
     dropped(x,snap['ports'])
+    added=ops4.new_hosts(x,snap)
+    ops4.capture(x,snap)
+    if added:record(x['id'],'مشاهدهٔ تازه روی پورت دسترسی',', '.join(m+' '+p for m,p in added[:12]),True)
     x['snap']=snap
     x['at']=snap['at']
     record(x['id'],'وضعیت','دریافت اطلاعات دستگاه')
@@ -693,7 +696,7 @@ def auth(d,key):
     if key not in LOGINS:return dict(locked=True,error='نشست قفل شد. دوباره وارد شو.')
     user=PERSON.user=LOGINS[key]['user'];account=DB['people'][user];role=account['role']
     if a=='logout' or a=='finish':release(key);return dict(closed=True)
-    if a not in ['localResult','state','idle','iosProgress','healthBoard','bell','doctor','serialRead','metrics','snapshot','messages','heartbeat']:LOGINS[key]['at']=time.monotonic()
+    if a not in ['noc4','localResult','state','idle','iosProgress','healthBoard','bell','doctor','serialRead','metrics','snapshot','messages','heartbeat']:LOGINS[key]['at']=time.monotonic()
     if a=='idle':
         if d.get('active'):LOGINS[key]['at']=time.monotonic()
         return dict(ok=True)
@@ -715,8 +718,8 @@ def auth(d,key):
         for k,r in list(LOGINS.items()):
             if k!=key and r['user']==user:release(k)
         persist();return {}
-    safe={'fleetStats','endpoints','iosProgress','imageCheck','healthBoard','doctor','bell','demo','search','state','snapshot','excel','dash','registry','metrics','word','messages','who','theme','tabs','topology'}
-    operate=safe|{'models','askLocal','localResult','refresh','ping','trace','dns','probe','login','run','close','backup','newitem','delitem','mapSave','analyze','imageCheck'}
+    safe={'asset4','noc4','qr4','timeline4','changes4','fleetStats','endpoints','iosProgress','imageCheck','healthBoard','doctor','bell','demo','search','state','snapshot','excel','dash','registry','metrics','word','messages','who','theme','tabs','topology'}
+    operate=safe|{'ticket4','models','askLocal','localResult','refresh','ping','trace','dns','probe','login','run','close','backup','newitem','delitem','mapSave','analyze','imageCheck'}
     if role!='Admin' and (a not in (safe if role=='Read Only' else operate) or (a=='login' and d.get('remember'))):
         raise Stop('نقش کاربری اجازهٔ این عملیات را ندارد.')
     if role!='Admin' and a=='run':
@@ -899,7 +902,7 @@ def document(d):
     def para(t,heading=False):
         p=doc.add_heading(t,level=1) if heading else doc.add_paragraph(t)
         p._p.get_or_add_pPr().append(OxmlElement('w:bidi'))
-    para('NetManager Pro 3.0 Enterprise',True)
+    para('NetManager Pro 4.0 Enterprise Preview 1',True)
     para('گزارش تجهیزات شبکه   •   '+stamp())
     for item in d['tables'][:20]:
         para(item['name'],True)
@@ -1192,6 +1195,8 @@ def process(d,key):
             if a in ('login','saveDev') and devkey(d) in ACTIVE_TRANSFERS:raise Stop('انتقال دستگاه تمام نشده است.')
             if a in ('inventoryCheck','window','run','close','checkpoint','rollback','refresh','backup','forget','schedule','unsave','iosStage','iosReload','iosPlan','iosStatus') and (d.get('id') in ACTIVE_TRANSFERS or SESS.get(d.get('sid'),{}).get('id') in ACTIVE_TRANSFERS):
                 raise Stop('تا پایان انتقال روی این دستگاه صبر کن.')
+        answer=ops4.request(sys.modules[__name__],d)
+        if answer is not None:return answer
         answer=enterprise.request(sys.modules[__name__],d,key)
         if answer is not None:return answer
         answer=info2(d,key)
@@ -1233,11 +1238,11 @@ def process(d,key):
         if 'session' in locals() and session and SESSION is None and a not in ('login','probe'):SESS.pop(session['sid'],None)
         SESSION=None
         if not COM:CURRENT_COM=''
-        if a not in ('state','localResult','iosProgress','welcome','heartbeat','idle','serialRead','metrics','messages','tabs','snapshot','topology','registry'):audit(a,d,result)
+        if a not in ('noc4','state','localResult','iosProgress','welcome','heartbeat','idle','serialRead','metrics','messages','tabs','snapshot','topology','registry'):audit(a,d,result)
 
 class Agent(win32serviceutil.ServiceFramework):
     _svc_name_='NetManagerPro2'
-    _svc_display_name_='NetManager Pro 3.0 Enterprise'
+    _svc_display_name_='NetManager Pro 4.0 Enterprise Preview 1'
     def SvcStop(self):
         self.ReportServiceStatus(win32service.SERVICE_STOP_PENDING)
         DONE.set()
@@ -1278,7 +1283,7 @@ def selftest():
         ans=process(dict(action='register',account='test',pw='test+LAB-Account',pin='123456'),'')
         key=ans['token']
         assert len(process(dict(action='demo'),key)['ports'])==24
-        assert 'NetManager Pro 3.0 Enterprise' in (ROOT/'Assistant.html').read_text(encoding='utf8')
+        assert 'NetManager Pro 4.0 Enterprise Preview 1' in (ROOT/'Assistant.html').read_text(encoding='utf8')
         assert len(process(dict(action='otpStart'),key)['qr'])>100
         assert process(dict(action='word',tables=[dict(name='test',rows=[['OK']])]),key)['file']
         assert process(dict(action='excel',tables=[dict(name='test',rows=[['OK']])]),key)['file']
