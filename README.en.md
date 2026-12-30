@@ -1,3 +1,5 @@
+> [4.0 Enterprise Preview 1 · test on a separate system](https://github.com/mahdinosrati/NetManager-Pro/releases/tag/v4.0.0-preview.1) · [Setup.exe](https://github.com/mahdinosrati/NetManager-Pro/releases/download/v4.0.0-preview.1/Setup.exe)
+
 <p align="center"><a href="https://mahdinosrati.github.io/NetManager-Pro/"><img width="720" src="docs/assets/social.png" alt="NetManager Pro 3.0 Enterprise"></a></p>
 
 <p align="center"><a href="README.md">فارسی</a> · <a href="README.en.md">English</a> · <a href="https://mahdinosrati.github.io/NetManager-Pro/">Website</a> · <a href="https://github.com/mahdinosrati/NetManager-Pro/discussions">Discussions</a></p>
