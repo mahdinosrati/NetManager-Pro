@@ -29,9 +29,33 @@ slides.forEach((button,i)=>{
     next.click()
   }
 })
-fetch('https://api.github.com/repos/mahdinosrati/NetManager-Pro/releases/latest')
+fetch('https://api.github.com/repos/mahdinosrati/NetManager-Pro/releases/tags/v4.0.0')
 .then(r=>r.json()).then(data=>{
   const file=data.assets.find(a=>a.name==='Setup.exe')
   downloads=file.download_count
   render(root.lang==='en')
 }).catch(()=>{})
+
+const installer=document.querySelector('#installer'),result=document.querySelector('#result')
+const states={
+ busy:['در حال محاسبهٔ هش…','Calculating hash…'],
+ ok:['فایل با نسخهٔ ۴.۰ منتشرشده مطابقت دارد.','File matches the published 4.0 installer.'],
+ bad:['فایل با نسخهٔ ۴.۰ مطابقت ندارد. آن را اجرا نکنید.','File does not match version 4.0. Do not run it.'],
+ error:['بررسی انجام نشد. از راهنمای بررسی دستی استفاده کنید.','Check failed. Use the manual verification guide.']
+}
+function displayResult(state){
+ result.dataset.state=state
+ result.replaceChildren(...states[state].map((text,i)=>Object.assign(document.createElement('span'),{lang:i?'en':'fa',textContent:text})))
+}
+let checkNumber=0
+installer.onchange=async()=>{
+ const id=++checkNumber,file=installer.files[0]
+ if(!file)return result.replaceChildren()
+ if(file.size!==31516672)return displayResult('bad')
+ displayResult('busy')
+ try{
+  const bytes=await crypto.subtle.digest('SHA-256',await file.arrayBuffer())
+  const hex=Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,'0')).join('')
+  if(id===checkNumber)displayResult(hex===document.querySelector('#digest').textContent?'ok':'bad')
+ }catch{if(id===checkNumber)displayResult('error')}
+}
