@@ -6,11 +6,11 @@ using System.Drawing;
 using System.Reflection;
 using System.Security.Cryptography;
 using System.Threading;
-[assembly:AssemblyTitle("NetManager Pro 4.0 Enterprise Preview 1")]
+[assembly:AssemblyTitle("NetManager Pro 4.0 Enterprise")]
 [assembly:AssemblyVersion("4.0.0.0")]
-[assembly:AssemblyInformationalVersion("4.0.0-preview.1")]
+[assembly:AssemblyInformationalVersion("4.0.0")]
 class Launcher:ApplicationContext{
- const string title="NetManager Pro 4.0 Enterprise Preview 1";
+ const string title="NetManager Pro 4.0 Enterprise";
  NotifyIcon icon=new NotifyIcon();
  static void Open(){
  try{

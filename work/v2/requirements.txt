@@ -27,3 +27,8 @@ qrcode==8.3.1
 setuptools==84.2.1
 typing_extensions==4.16.0
 xlsxwriter==3.3.7
+asn1crypto==1.5.1
+pg8000==1.31.5
+python-dateutil==4.0.0
+scramp==1.5.0
+tzdata==2026.6

@@ -2,7 +2,7 @@ from pathlib import Path
 import base64, hashlib, hmac, http.server, ipaddress, json, logging, re, secrets, socket, sys, threading, time, webbrowser
 ROOT=Path(__file__).resolve().parent
 
-import paramiko,doctor,asyncio,upgrade2960,enterprise,ops4
+import paramiko,doctor,asyncio,upgrade2960,enterprise,ops4,connect4,xe4
 logging.getLogger('paramiko').addHandler(logging.NullHandler())
 TOKEN=secrets.token_urlsafe(32)
 LOCK=threading.Lock()
@@ -718,14 +718,14 @@ def auth(d,key):
         for k,r in list(LOGINS.items()):
             if k!=key and r['user']==user:release(k)
         persist();return {}
-    safe={'asset4','noc4','qr4','timeline4','changes4','fleetStats','endpoints','iosProgress','imageCheck','healthBoard','doctor','bell','demo','search','state','snapshot','excel','dash','registry','metrics','word','messages','who','theme','tabs','topology'}
+    safe={'bridge4','asset4','noc4','qr4','timeline4','changes4','fleetStats','endpoints','iosProgress','imageCheck','healthBoard','doctor','bell','demo','search','state','snapshot','excel','dash','registry','metrics','word','messages','who','theme','tabs','topology'}
     operate=safe|{'ticket4','models','askLocal','localResult','refresh','ping','trace','dns','probe','login','run','close','backup','newitem','delitem','mapSave','analyze','imageCheck'}
     if role!='Admin' and (a not in (safe if role=='Read Only' else operate) or (a=='login' and d.get('remember'))):
         raise Stop('نقش کاربری اجازهٔ این عملیات را ندارد.')
     if role!='Admin' and a=='run':
         if not all(re.fullmatch(r'(?:show (?:version|clock|interfaces(?: status| trunk)?|ip interface brief|vlan brief|switch|power inline)|/system resource print|/interface print|display (?:version|interface brief))',l) for l in d['lines']):
             raise Stop('اجرای دستور دلخواه فقط برای مدیر ممکن است.')
-    sensitive=a in {'wanSet','window','preferred','dual','linkWindows','iosStage','iosReload','imageEdit','notice','baseline','snmpRead','userSave','userDel','forget','checkpoint','rollback','exportConfig','notify','syslogSave','schedule','serialOpen','purgeImage','imageSave','unsave','policySave'} or (a=='run' and any(not re.match(r'^(?:show |ping |traceroute |display |/system resource print$|/interface print$)',c,re.I) or '|' in c for c in d['lines']))
+    sensitive=a in {'xeCommit','wanSet','window','preferred','dual','linkWindows','iosStage','iosReload','imageEdit','notice','baseline','snmpRead','userSave','userDel','forget','checkpoint','rollback','exportConfig','notify','syslogSave','schedule','serialOpen','purgeImage','imageSave','unsave','policySave'} or (a=='run' and any(not re.match(r'^(?:show |ping |traceroute |display |/system resource print$|/interface print$)',c,re.I) or '|' in c for c in d['lines']))
     if sensitive:
         dual=bool(DB.get('dual'))
         if not d.get('authpw'):return dict(challenge=True,otp=bool(account.get('totp')),dual=dual)
@@ -794,6 +794,9 @@ brands={
  'Aruba CX':dict(version='show version',ports='show interface brief',config='show running-config',health='show system resource-utilization',env='show environment temperature',vlan='show vlan',poe='show power-over-ethernet brief',stack='show vsf'),
  'HP Comware':dict(version='display version',ports='display interface brief',config='display current-configuration',health='display cpu-usage',ram='display memory',env='display environment',vlan='display vlan brief',stack='display irf')
 }
+brands['MikroTik'].update(addresses='/ip arp print terse without-paging',hosts='/interface bridge host print terse without-paging',peers='/ip neighbor print terse without-paging')
+brands['Aruba CX'].update(addresses='show arp',hosts='show mac-address-table',peers='show lldp neighbor-info detail')
+brands['HP Comware'].update(addresses='display arp',hosts='display mac-address',peers='display lldp neighbor-information verbose')
 def foreign(v,raw):
     sn=parse(raw)
     text=raw.get('version','')+'\n'+raw.get('health','')
@@ -818,7 +821,7 @@ def collect(x,s):
     vendor=x.get('vendor','Cisco IOS')
     if vendor in brands:
         raw={k:execute(s,c,allow=True) for k,c in brands[vendor].items() if k not in ('config','rates')}
-        sn=foreign(vendor,raw)
+        sn=connect4.enrich(vendor,raw,foreign(vendor,raw))
     else:
         raw={k:execute(s,'show '+cmd,allow=True) for k,cmd in SHOW.items()}
         sn=moredata(parse(raw),raw)
@@ -902,7 +905,7 @@ def document(d):
     def para(t,heading=False):
         p=doc.add_heading(t,level=1) if heading else doc.add_paragraph(t)
         p._p.get_or_add_pPr().append(OxmlElement('w:bidi'))
-    para('NetManager Pro 4.0 Enterprise Preview 1',True)
+    para('NetManager Pro 4.0 Enterprise',True)
     para('گزارش تجهیزات شبکه   •   '+stamp())
     for item in d['tables'][:20]:
         para(item['name'],True)
@@ -1110,6 +1113,10 @@ def upgrade_request(d,key):
         return execute(s,cmd,240 if cmd.startswith('verify ') else 45)
     def save(live,saved):save_pair(x,live,saved)
     try:
+        if a in ('xePlan','xeCommit'):
+            with path.open('rb') as stream:
+                if hashlib.file_digest(stream,'sha256').hexdigest()!=b['sha']:raise Stop('هش مخزن معتبر نیست.')
+            return xe4.handle(sys.modules[__name__],x,s,b,d,run)
         if a=='iosStatus':
             model,current,active=upgrade2960.identity(run)
             ok=(model==x.get('iosPending',{}).get('model') and active==b['name'] and
@@ -1193,8 +1200,9 @@ def process(d,key):
             if a in ('imageEdit','purgeImage') and any(v['uid']==d.get('uid') for v in ACTIVE_TRANSFERS.values()):
                 raise Stop('بسته در حال انتقال است.')
             if a in ('login','saveDev') and devkey(d) in ACTIVE_TRANSFERS:raise Stop('انتقال دستگاه تمام نشده است.')
-            if a in ('inventoryCheck','window','run','close','checkpoint','rollback','refresh','backup','forget','schedule','unsave','iosStage','iosReload','iosPlan','iosStatus') and (d.get('id') in ACTIVE_TRANSFERS or SESS.get(d.get('sid'),{}).get('id') in ACTIVE_TRANSFERS):
+            if a in ('inventoryCheck','window','run','close','checkpoint','rollback','refresh','backup','forget','schedule','unsave','iosStage','iosReload','iosPlan','iosStatus','xePlan','xeCommit') and (d.get('id') in ACTIVE_TRANSFERS or SESS.get(d.get('sid'),{}).get('id') in ACTIVE_TRANSFERS):
                 raise Stop('تا پایان انتقال روی این دستگاه صبر کن.')
+        if a=='bridge4':return dict(connect4.status)
         answer=ops4.request(sys.modules[__name__],d)
         if answer is not None:return answer
         answer=enterprise.request(sys.modules[__name__],d,key)
@@ -1206,7 +1214,7 @@ def process(d,key):
         SESSION=None if a in ('login','probe') else session
         if a=='inventoryCheck':
             return enterprise.inventory(sys.modules[__name__],d)
-        if a in ('iosPlan','iosStage','iosReload','iosStatus'):return upgrade_request(d,key)
+        if a in ('xePlan','xeCommit','iosPlan','iosStage','iosReload','iosStatus'):return upgrade_request(d,key)
         if a=='saveDev':
             tag=d.get('vendor','Cisco IOS')
             if tag not in ipver:raise Stop('نوع دستگاه معتبر نیست.')
@@ -1242,7 +1250,7 @@ def process(d,key):
 
 class Agent(win32serviceutil.ServiceFramework):
     _svc_name_='NetManagerPro2'
-    _svc_display_name_='NetManager Pro 4.0 Enterprise Preview 1'
+    _svc_display_name_='NetManager Pro 4.0 Enterprise'
     def SvcStop(self):
         self.ReportServiceStatus(win32service.SERVICE_STOP_PENDING)
         DONE.set()
@@ -1254,6 +1262,7 @@ class Agent(win32serviceutil.ServiceFramework):
 def serve(root):
     global srv
     setup_store(root/'Private')
+    connect4.start(sys.modules[__name__])
     with Server(('127.0.0.1',0),Handler) as srv:
         srv.addr='127.0.0.1:'+str(srv.server_port)
         srv.timeout=.5
@@ -1283,7 +1292,7 @@ def selftest():
         ans=process(dict(action='register',account='test',pw='test+LAB-Account',pin='123456'),'')
         key=ans['token']
         assert len(process(dict(action='demo'),key)['ports'])==24
-        assert 'NetManager Pro 4.0 Enterprise Preview 1' in (ROOT/'Assistant.html').read_text(encoding='utf8')
+        assert 'NetManager Pro 4.0 Enterprise' in (ROOT/'Assistant.html').read_text(encoding='utf8')
         assert len(process(dict(action='otpStart'),key)['qr'])>100
         assert process(dict(action='word',tables=[dict(name='test',rows=[['OK']])]),key)['file']
         assert process(dict(action='excel',tables=[dict(name='test',rows=[['OK']])]),key)['file']

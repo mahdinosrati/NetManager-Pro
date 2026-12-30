@@ -1,10 +1,8 @@
-> [پیش‌انتشار آزمایشگاهی ۴.۰ · نصب روی سیستم جداگانه](https://github.com/mahdinosrati/NetManager-Pro/releases/tag/v4.0.0-preview.1) · [Setup.exe](https://github.com/mahdinosrati/NetManager-Pro/releases/download/v4.0.0-preview.1/Setup.exe)
-
-<p align="center"><a href="https://mahdinosrati.github.io/NetManager-Pro/"><img width="720" src="docs/assets/social.png" alt="NetManager Pro 3.0 Enterprise"></a></p>
+<p align="center"><a href="https://mahdinosrati.github.io/NetManager-Pro/"><img width="720" src="docs/assets/social.png" alt="NetManager Pro 4.0 Enterprise"></a></p>
 
 <p align="center"><a href="README.md">فارسی</a> · <a href="README.en.md">English</a> · <a href="https://mahdinosrati.github.io/NetManager-Pro/">Website</a> · <a href="https://github.com/mahdinosrati/NetManager-Pro/discussions">Discussions</a></p>
 
-<p align="center"><img src="https://img.shields.io/github/v/release/mahdinosrati/NetManager-Pro" alt="Release"> <img src="https://img.shields.io/badge/Windows-10%20%7C%2011%20x64-blue" alt="Windows x64"> <img src="https://img.shields.io/badge/UI-Persian-teal" alt="Persian"> <img src="https://img.shields.io/badge/Python-3.13-blue" alt="Python"> <img src="https://img.shields.io/github/downloads/mahdinosrati/NetManager-Pro/total?label=asset%20downloads" alt="Asset downloads"> <img src="https://img.shields.io/github/stars/mahdinosrati/NetManager-Pro" alt="Stars"> <img src="https://img.shields.io/github/forks/mahdinosrati/NetManager-Pro" alt="Forks"> <img src="https://img.shields.io/github/last-commit/mahdinosrati/NetManager-Pro" alt="Last commit"> <img src="https://img.shields.io/badge/Setup%203.0.0-29%20MiB-00766e" alt="Installer size"> <a href="https://github.com/mahdinosrati/NetManager-Pro/actions/workflows/windows.yml"><img src="https://github.com/mahdinosrati/NetManager-Pro/actions/workflows/windows.yml/badge.svg" alt="Windows CI"></a></p>
+<p align="center"><img src="https://img.shields.io/github/v/release/mahdinosrati/NetManager-Pro" alt="Release"> <img src="https://img.shields.io/badge/Windows-10%20%7C%2011%20x64-blue" alt="Windows x64"> <img src="https://img.shields.io/badge/UI-Persian-teal" alt="Persian"> <img src="https://img.shields.io/badge/Python-3.13-blue" alt="Python"> <img src="https://img.shields.io/github/downloads/mahdinosrati/NetManager-Pro/total?label=asset%20downloads" alt="Asset downloads"> <img src="https://img.shields.io/github/stars/mahdinosrati/NetManager-Pro" alt="Stars"> <img src="https://img.shields.io/github/forks/mahdinosrati/NetManager-Pro" alt="Forks"> <img src="https://img.shields.io/github/last-commit/mahdinosrati/NetManager-Pro" alt="Last commit"> <img src="https://img.shields.io/badge/Setup%204.0.0-30%20MiB-00766e" alt="Installer size"> <a href="https://github.com/mahdinosrati/NetManager-Pro/actions/workflows/windows.yml"><img src="https://github.com/mahdinosrati/NetManager-Pro/actions/workflows/windows.yml/badge.svg" alt="Windows CI"></a></p>
 
 <p align="center"><a href="https://github.com/mahdinosrati/NetManager-Pro/releases/latest/download/Setup.exe"><img src="docs/assets/download.svg" width="300" alt="Download Setup.exe"></a><br><a href="https://github.com/mahdinosrati/NetManager-Pro/releases/latest/download/Setup.sha256">SHA256</a> · <a href="https://github.com/mahdinosrati/NetManager-Pro/releases/latest">Release notes</a></p>
 
@@ -14,7 +12,7 @@
 
 [دانلود مستقیم Setup.exe](https://github.com/mahdinosrati/NetManager-Pro/releases/latest/download/Setup.exe) · [امکانات](#features) · [گالری](#gallery) · [نصب](#install) · [سازگاری](#compatibility) · [مستندات](#docs)
 
-**نسخهٔ ۳٫۰٫۰ امضای دیجیتال ندارد.** پیش از نصب [راهنمای تصویری و بررسی هش](INSTALLATION.md) را بخوانید.
+**نسخهٔ ۴٫۰٫۰ امضای دیجیتال ندارد.** پیش از نصب [راهنمای تصویری و بررسی هش](INSTALLATION.md) را بخوانید.
 
 از نمای پورت‌ها تا پیش‌نمایش دستور و پایش ترافیک در آزمایشگاه آفلاین
 
@@ -24,14 +22,25 @@
 
 ## امکانات برنامه
 
-## NetManager Pro 3.0 Enterprise
+## NetManager Pro 4.0 Enterprise
+
+- داشبورد NOC، تاریخچهٔ پورت‌ها، درخواست تغییر، برچسب QR و چرخهٔ دارایی
+- پنل موبایل فقط‌خواندنی با HTTPS و گواهی دوطرفه، آرشیو خودکار پیکربندی روی NAS و SFTP و ثبت نمونه‌های سلامت در PostgreSQL
+- دریافت شواهد از SSH برای بررسی توسط کاربر و ارسال اختیاری به Ollama
+- شبیه‌سازی حذف چند دستگاه و بررسی مسیر جایگزین بر پایهٔ گراف همسایگی
+- پنل‌های شماتیک تازه و خواندن داده‌های بیشتر از MikroTik، Aruba CX و HP Comware با قالب‌های پشتیبانی‌شده
+- مسیر آزمایشگاهی C9300 در حالت INSTALL برای اصلاحیهٔ همان شاخه روی دستگاه تکی یا Stack هم‌مدل، با فایل از پیش موجود روی هر عضو، بازبینی هش، دو بکاپ و مجوز محلی یک‌بارمصرف. نصب و ریست خودکار پس از تأیید انجام می‌شود و تأیید نتیجه با مدیر است.
+
+[راهنمای فارسی اتصال‌ها و محدودیت‌ها](https://github.com/mahdinosrati/NetManager-Pro/blob/v4.0.0/ENTERPRISE4.md)
+
+نصب‌کننده امضای دیجیتال ندارد و از مسیر مشترک نسخه‌های قبلی استفاده می‌کند. پیش از نصب بکاپ بگیرید و برنامه را از سینی ویندوز ببندید. آزمون‌ها نرم‌افزاری و محلی بوده‌اند. ارتقا روی سوئیچ واقعی، سرویس‌های بیرونی و محیط عملیاتی تأیید نشده‌اند. ابتدا در محیط مجزا بررسی کنید.
 
 - جست‌وجوی نام، IP و MAC با اطلاعات پورت، رک و پچ‌پنل. برای تطبیق کابل، نام تجهیز و پورت را مانند SW1 Gi1/0/1 ثبت کنید.
 - پنل شماتیک سوئیچ و مسیر پیشنهادی روی نقشه بر اساس همسایگی، با خروجی SVG و چاپ PDF. مسیر واقعی ترافیک ممکن است متفاوت باشد.
 - گزارش‌های ۱، ۷ و ۳۰ روزه، قطعی، ده پورت پرترافیک و نرخ ترافیک رابط انتخابی WAN به تفکیک شعبه.
 - دستیار فارسی اختیاری با سرویس Ollama روی همین رایانه و مدل محلی نصب‌شده. پاسخ‌ها را پیش از اجرا بررسی کنید و اطلاعات محرمانه وارد نکنید.
 - اتصال حساب برنامه به حساب ویندوز یا دامنه، تأیید دوم برای عملیات حساس و خروجی دستی رمزگذاری‌شده روی پوشهٔ اشتراکی NAS. رمز فایل را جدا نگه دارید.
-- آماده‌سازی زمان‌بندی‌شدهٔ IOS با پشتیبان‌گیری برای مدل‌های تکی سازگار 2960/S/X، 3560/G و 3750/G کلاسیک. برنامه باید فعال باشد. راه‌اندازی مجدد جداگانه است. برای 3850 و 9300 فقط بررسی و برنامه‌ریزی در نظر گرفته شده است.
+- آماده‌سازی زمان‌بندی‌شدهٔ IOS با پشتیبان‌گیری برای مدل‌های تکی سازگار 2960/S/X، 3560/G و 3750/G کلاسیک. برنامه باید فعال باشد. راه‌اندازی مجدد جداگانه است. برای 3850 فقط بررسی و برنامه‌ریزی در نظر گرفته شده است.
 
 نصب‌کننده امضای دیجیتال ندارد. پیش از نصب از داده‌ها نسخهٔ پشتیبان بگیرید و برنامه را از سینی ویندوز ببندید. آزمون‌ها نرم‌افزاری بوده‌اند. نصب در محیط عملیاتی، سوئیچ واقعی، دامنه، مدل واقعی و NAS آزمایش نشده‌اند. ابتدا روی محیط آزمایشی بررسی کنید.
 
@@ -47,7 +56,7 @@
 
 برای دریافت از ۲.۱ گزینهٔ «به‌روزرسانی از GitHub» را انتخاب کنید. از ۲.۰ فایل را مستقیم دریافت کنید. پیش از نصب از سینی خارج شوید. بسته امضای دیجیتال ندارد. هش را بررسی کنید. آزمون‌های نرم‌افزاری با داده‌های نمونه انجام شده‌اند. بازگشت خودکار نیازمند اتصال فعال، فلش و پشتیبانی configure replace است. پیش از تغییر، دسترسی کنسول آماده باشد.
 
-[راهنمای نسخه](https://github.com/mahdinosrati/NetManager-Pro/blob/v3.0.0/work/v2/Guide.txt)
+[راهنمای نسخه](https://github.com/mahdinosrati/NetManager-Pro/blob/v4.0.0/work/v2/Guide.txt)
 
 | پزشک شبکه | به‌روزرسانی و مخزن IOS |
 |---|---|
@@ -102,7 +111,7 @@
 
 ## نصب و اولین ورود
 
-۱. [نصب‌کنندهٔ ویندوز](https://github.com/mahdinosrati/NetManager-Pro/releases/download/v3.0.0/Setup.exe) و [فایل هش](https://github.com/mahdinosrati/NetManager-Pro/releases/download/v3.0.0/Setup.sha256) را در یک پوشه ذخیره کنید. نیازی به نصب جداگانهٔ Python یا فونت فارسی ندارید.
+۱. [نصب‌کنندهٔ ویندوز](https://github.com/mahdinosrati/NetManager-Pro/releases/download/v4.0.0/Setup.exe) و [فایل هش](https://github.com/mahdinosrati/NetManager-Pro/releases/download/v4.0.0/Setup.sha256) را در یک پوشه ذخیره کنید. نیازی به نصب جداگانهٔ Python یا فونت فارسی ندارید.
 
 ۲. فایل نصب **امضای دیجیتال ناشر ندارد**. برای بررسی سلامت دانلود، در همان پوشه PowerShell را باز کنید و دو مقدار زیر را مقایسه کنید. اگر متفاوت بودند، فایل را اجرا نکنید.
 
