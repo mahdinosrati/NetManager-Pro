@@ -20,10 +20,10 @@ def version(v):
 
 def identity(run):
     text=run('show version')
-    model=capture(r'^ *Model number *: *(WS-C2960[A-Z0-9-]+)\s*$',text).upper()
-    need(re.fullmatch(r'WS-C2960(?:X|S)?-[A-Z0-9-]+',model),'فقط مدل‌های تکی 2960 و 2960S و 2960X پشتیبانی می‌شوند.')
+    model=capture(r'^ *Model number *: *(WS-C(?:2960|3560|3750)[A-Z0-9-]+)\s*$',text).upper()
+    need(re.fullmatch(r'WS-C(?:2960(?:X|S)?|3560G?|3750G?)-[A-Z0-9-]+',model),'فقط مدل‌های تکی 2960، 3560 و 3750 کلاسیک پشتیبانی می‌شوند.')
     need(len(re.findall(r'(?im)^ *Model number *:',text))==1 and len(re.findall(r'(?im)^ *\*? *\d+ +\d+ +WS-C',text))<=1,'استک مجاز نیست.')
-    if model.startswith(('WS-C2960S-','WS-C2960X-')):
+    if model.startswith(('WS-C2960S-','WS-C2960X-','WS-C3750')):
         rows=re.findall(r'(?im)^ *\*? *\d+ +(.+)$',run('show switch'))
         need(len(rows)==1 and re.search(r'\b(?:Master|Active)\b.*\bReady\b',rows[0],re.I),'وضعیت تکی و آمادهٔ سوئیچ تأیید نشد.')
     active=capture(r'System image file is "flash:/?([a-zA-Z0-9._/-]+\.bin)"',text)
@@ -53,10 +53,10 @@ def preflight(run,b,installed=False):
     model,current,active=identity(run)
     need(model in [m.strip().upper() for m in re.split('[,،]',b['models'])],'مدل دقیق خوانده‌شده '+model+' در فهرست مجاز فایل نیست.')
     name=b['name']
-    pattern=r'(c2960(?:x|s)?-(?:lanbase|lanlite|universal)k9-mz)\.(\d{3}-\d+\.[A-Za-z]+\d*[a-z]?)\.bin'
+    pattern=r'((?:c2960(?:x|s)?-(?:lanbase|lanlite|universal)|c(?:3560|3750)-(?:ipbase|ipservices|advipservices))k9-mz)\.(\d{3}-\d+\.[A-Za-z]+\d*[a-z]?)\.bin'
     old=re.fullmatch(pattern,active.split('/')[-1])
     new=re.fullmatch(pattern,name)
-    need(old and new and old[1]==new[1] and new[1].split('-')[0]==model.split('-')[1].lower(),'نام اصلی BIN و خانوادهٔ نرم‌افزاری آن باید با IOS فعال و مدل یکسان باشد.')
+    need(old and new and old[1]==new[1] and new[1].split('-')[0]==model.split('-')[1].lower().removesuffix('g'),'نام اصلی BIN و خانوادهٔ نرم‌افزاری آن باید با IOS فعال و مدل یکسان باشد.')
     target=version(b['version'])
     source=version(current)
     need(target==version(new[2]) and source==version(old[2]),'نسخه با نام فایل یا خروجی دستگاه تطبیق ندارد.')

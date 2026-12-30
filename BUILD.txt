@@ -1,4 +1,4 @@
-NetManager Pro 2.3 Enterprise Preview
+NetManager Pro 3.0 Enterprise
 Windows x64 / Python 3.13 x64 / Windows PowerShell or pwsh / .NET Framework 4.x csc.exe
 Build from the extracted root folder. Use a fresh project directory.
 py -3.13 -m venv work/venv
@@ -7,6 +7,7 @@ node work/v2/test-assistant.cjs
 ./work/compile.ps1
 ./work/venv/Scripts/python -B work/v2/test.py
 ./work/venv/Scripts/python -B work/v2/test_upgrade.py
+./work/venv/Scripts/python -B work/v2/test_enterprise.py
 ./work/buildtest.ps1
 New-Item -ItemType Directory -Force outputs
 ./work/v2/package.ps1

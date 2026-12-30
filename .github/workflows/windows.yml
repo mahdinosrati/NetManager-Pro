@@ -21,6 +21,7 @@ jobs:
       - run: ./work/compile.ps1
       - run: ./work/venv/Scripts/python -B work/v2/test.py
       - run: ./work/venv/Scripts/python -B work/v2/test_upgrade.py
+      - run: ./work/venv/Scripts/python -B work/v2/test_enterprise.py
       - name: Build and test Monitor
         run: |
           ./work/package2.ps1
